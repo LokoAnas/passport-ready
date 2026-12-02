@@ -56,6 +56,17 @@ The header badges show what is live.
 
 The labels in `data/labels/` are **drafts** (`"status": "draft"`). Confirm them against the PDFs before quoting accuracy numbers.
 
+## Model providers and benchmark
+
+Agents ask for a role (fast, vision, judge), never a model id. The provider comes from `LLM_PROVIDER`: Nemotron on Nebius Token Factory, Claude or GPT. With `auto`, the first provider that has a key is used, in the order nebius → anthropic → openai.
+
+`npm run bench` runs the same agent tasks on every configured provider plus a rules-only baseline, in parallel, against the hand-labelled PDFs. Results appear on `/benchmarks`:
+- **Reader:** label recall and correct source page.
+- **Validator judge:** planted errors caught.
+- **Chase Writer:** framing and back-translation checks.
+- **Curator:** pre-fill matching, including a no-match trap.
+- **For every contender:** measured cost and time per passport.
+
 ## Architecture
 
 | Layer | What |

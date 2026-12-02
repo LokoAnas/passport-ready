@@ -17,6 +17,7 @@ const NAV = [
   { href: "/brand/brand-a", label: "Brand A" },
   { href: "/brand/brand-b", label: "Brand B" },
   { href: "/network", label: "Network" },
+  { href: "/benchmarks", label: "Benchmarks" },
 ];
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
@@ -24,17 +25,17 @@ export default function RootLayout({ children }: LayoutProps<"/">) {
     <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
-          <nav className="mx-auto flex h-12 max-w-7xl items-center gap-5 px-4">
+          <nav className="mx-auto flex h-12 max-w-7xl items-center gap-4 px-4">
             <Link href="/" className="flex items-center gap-2 font-semibold tracking-tight">
               <span className="grid size-6 place-items-center rounded-md bg-accent text-[11px] font-bold text-panel">PR</span>
               PassReady
             </Link>
-            <div className="flex gap-4 text-sm text-ink-2">
+            <div className="flex min-w-0 flex-1 gap-4 overflow-x-auto whitespace-nowrap text-sm text-ink-2">
               {NAV.map((n) => (
                 <Link key={n.href} href={n.href} className="hover:text-ink">{n.label}</Link>
               ))}
             </div>
-            <div className="ml-auto"><ModeBadge /></div>
+            <div className="ml-auto shrink-0"><ModeBadge /></div>
           </nav>
         </header>
         <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6">{children}</main>

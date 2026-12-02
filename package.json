@@ -17,9 +17,11 @@
     "record": "RECORD_CASSETTES=1 tsx scripts/seed-network.ts --demo",
     "db:push": "supabase db push",
     "db:types": "mkdir -p src/lib/supabase && supabase gen types typescript --linked > src/lib/supabase/database.types.ts",
-    "demo:seed": "tsx scripts/seed-network.ts --demo"
+    "demo:seed": "tsx scripts/seed-network.ts --demo",
+    "bench": "tsx scripts/bench.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.16.0",
     "@supabase/ssr": "^0.12.7",
     "@supabase/supabase-js": "^2.120.0",
     "mupdf": "^1.28.6",

@@ -14,9 +14,10 @@ import { intakeAgent } from "./intake";
 import { chaseWriterAgent } from "./chase";
 import { curatorAgent } from "./curator";
 import { resolverAgent } from "./resolver";
+import { activeProvider, modelFor, withLlm } from "@/lib/llm/models";
 
 type Reply = { status?: number; message?: string; content?: string };
-const g = globalThis as unknown as { __passreadyClient?: unknown; __passreadyJsonMode?: Map<string, string> };
+const g = globalThis as unknown as { __passreadyClient?: unknown; __passreadyOpenAI?: unknown; __passreadyAnthropic?: unknown; __passreadyJsonMode?: Map<string, string> };
 let calls: Record<string, unknown>[] = [];
 
 function fakeClient(replies: Reply[]) {
@@ -44,8 +45,13 @@ beforeEach(() => {
 });
 afterEach(() => {
   process.env.NEBIUS_API_KEY = "";
+  process.env.ANTHROPIC_API_KEY = "";
+  process.env.OPENAI_API_KEY = "";
+  process.env.LLM_PROVIDER = "auto";
   resetEnvCache();
   g.__passreadyClient = undefined;
+  g.__passreadyOpenAI = undefined;
+  g.__passreadyAnthropic = undefined;
 });
 
 const req = { agent: "t", agentVersion: "1", role: "fast" as const, system: "s", user: "u", schema: z.object({ ok: z.boolean() }), schemaName: "t" };
@@ -143,6 +149,15 @@ describe("agents", () => {
     expect(r.output.body.en).toContain("2027-01-15");
   });
 
+  it("Curator: LLM may name an abbreviated supplier, but only a matching pack counts", async () => {
+    const graph = { suppliers: [{ id: "s-gw", key: "greenway", name: "Dongguan Greenway Battery Co., Ltd", aliases: ["Greenway"] }], models: [{ id: "m-zz36", supplierId: "s-gw", key: "ZZ3611005B", codes: ["ZZ3611005-B"], fingerprint: { voltage_v: 36, capacity_ah: 16, energy_wh: 576 } }] };
+    fakeClient([{ content: JSON.stringify({ existingIndex: 0, reason: "GW = Greenway" }) }, { content: JSON.stringify({ existingIndex: 0, reason: "wrong guess" }) }]);
+    const ok = await curatorAgent.invoke({ op: "prefill", supplierQuery: "Dongguan GW Battery", invoiceLine: "Rahmenakku 36 V / 16,0 Ah", ...graph });
+    expect(ok.output).toMatchObject({ supplierModelId: "m-zz36", matchType: "llm", needsConfirmation: true });
+    const trap = await curatorAgent.invoke({ op: "prefill", supplierQuery: "Bosch", invoiceLine: "PowerTube 625 Wh", ...graph });
+    expect(trap.output).toMatchObject({ supplierModelId: null, matchType: "none" });
+  });
+
   it("Curator never publishes private documents", async () => {
     const r = await curatorAgent.invoke({ op: "publish", document: { id: "d", tier: "private", sourceUrl: "https://x.example/a.pdf", docType: "sds", title: "t" }, supplierName: "Greenway", modelKey: "ZZ1", facts: [], suppliers: [] });
     expect(r.output).toMatchObject({ admitted: false });
@@ -168,3 +183,90 @@ describe("agents", () => {
     expect(by("cell")).toMatchObject({ matchType: "none", modelKey: null });
   });
 });
+
+type ClaudeReply = { text?: string; stop_reason?: string; category?: string };
+let claudeCalls: Record<string, unknown>[] = [];
+function fakeClaude(replies: ClaudeReply[]) {
+  claudeCalls = [];
+  g.__passreadyAnthropic = {
+    beta: {
+      messages: {
+        create: async (body: Record<string, unknown>) => {
+          claudeCalls.push(body);
+          const r = replies.shift() ?? { text: "{}" };
+          return { content: r.text !== undefined ? [{ type: "text", text: r.text }] : [], stop_reason: r.stop_reason ?? "end_turn", stop_details: r.category ? { type: "refusal", category: r.category } : null, usage: { input_tokens: 120, output_tokens: 40 } };
+        },
+      },
+    },
+  };
+}
+
+describe("providers", () => {
+  it("auto picks nebius → anthropic → openai, and LLM_PROVIDER forces one", () => {
+    process.env.NEBIUS_API_KEY = "";
+    process.env.ANTHROPIC_API_KEY = "a";
+    process.env.OPENAI_API_KEY = "o";
+    resetEnvCache();
+    expect(activeProvider()).toBe("anthropic");
+    process.env.LLM_PROVIDER = "openai";
+    resetEnvCache();
+    expect(activeProvider()).toBe("openai");
+    expect(modelFor("vision")).toBe("gpt-6.2-astra");
+  });
+
+  it("Claude: structured output, effort per role, images as base64 blocks", async () => {
+    process.env.NEBIUS_API_KEY = "";
+    process.env.ANTHROPIC_API_KEY = "a";
+    resetEnvCache();
+    fakeClaude([{ text: '{"ok":true}' }]);
+    const r = await chatJson({ ...req, role: "vision", user: [{ type: "text", text: "page" }, { type: "image", mime: "image/png", base64: "AAAA" }] });
+    expect(r).toMatchObject({ data: { ok: true }, model: "claude-opus-5-5" });
+    const body = claudeCalls[0] as { output_config: { effort: string; format: { type: string; schema: { additionalProperties: boolean } } }; fallbacks?: string; messages: { content: { type: string }[] }[] };
+    expect(body.output_config.effort).toBe("medium");
+    expect(body.output_config.format.type).toBe("json_schema");
+    expect(body.output_config.format.schema.additionalProperties).toBe(false);
+    expect(body.fallbacks).toBe("default");
+    expect(body.messages[0].content.map((c) => c.type)).toEqual(["text", "image"]);
+    expect(r.costUsd).toBeGreaterThan(0);
+  });
+
+  it("Claude: a refusal moves down the fallback chain", async () => {
+    process.env.NEBIUS_API_KEY = "";
+    process.env.ANTHROPIC_API_KEY = "a";
+    resetEnvCache();
+    fakeClaude([{ stop_reason: "refusal", category: "cyber" }, { text: '{"ok":true}' }]);
+    const r = await chatJson({ ...req, role: "judge", user: "refuse-then-fallback" });
+    expect(r.model).toBe("claude-sonnet-5-5");
+  });
+
+  it("GPT: max_completion_tokens + reasoning_effort, no temperature", async () => {
+    process.env.NEBIUS_API_KEY = "";
+    process.env.OPENAI_API_KEY = "o";
+    resetEnvCache();
+    calls = [];
+    g.__passreadyOpenAI = { chat: { completions: { create: async (body: Record<string, unknown>) => (calls.push(body), { choices: [{ message: { content: '{"ok":true}' } }], usage: { prompt_tokens: 10, completion_tokens: 5 } }) } } };
+    const r = await chatJson({ ...req, user: "gpt" });
+    expect(r.model).toBe("gpt-6-luna");
+    expect(calls[0]).toMatchObject({ reasoning_effort: "low" });
+    expect(calls[0].max_completion_tokens).toBeGreaterThanOrEqual(16000);
+    expect(calls[0]).not.toHaveProperty("temperature");
+    expect(calls[0]).not.toHaveProperty("max_tokens");
+  });
+
+  it("withLlm isolates parallel providers and the rules-only contender", async () => {
+    process.env.ANTHROPIC_API_KEY = "a";
+    process.env.OPENAI_API_KEY = "o";
+    resetEnvCache();
+    const [a, b, c, d] = await Promise.all([
+      withLlm({ provider: "anthropic" }, async () => activeProvider()),
+      withLlm({ provider: "openai" }, async () => activeProvider()),
+      withLlm({ provider: "nebius" }, async () => activeProvider()),
+      withLlm({ disabled: true }, async () => activeProvider()),
+    ]);
+    expect([a, b, c, d]).toEqual(["anthropic", "openai", "nebius", null]);
+    const r = await withLlm({ disabled: true }, () => readerAgent.invoke({ docType: "sds", page: 1, pageCount: 1, text: page0, imagePngBase64: null, docScope: "pack" }));
+    expect(r.mode).toBe("heuristic");
+  });
+});
+
+const page0 = "Product: Li-ion battery pack\nRated: 36V 16Ah 576Wh";

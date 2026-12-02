@@ -212,3 +212,23 @@ export async function cacheGet(key: string): Promise<unknown | null> {
 export async function cacheSet(key: string, model: string, response: unknown) {
   await db().upsert("llm_cache", { key, model, response }, ["key"]);
 }
+
+// ── Benchmarks ─────────────────────────────────────────────────────────
+export interface BenchmarkRunRow {
+  id: string;
+  suite: "quick" | "full";
+  status: "running" | "done" | "error";
+  contenders: string[];
+  progress: Record<string, string>;
+  results: unknown;
+  error: string | null;
+  started_at: string;
+  finished_at: string | null;
+}
+export async function startBenchmarkRun(suite: BenchmarkRunRow["suite"], contenders: string[]): Promise<BenchmarkRunRow> {
+  const [row] = await db().insert<BenchmarkRunRow>("benchmark_runs", { suite, contenders, status: "running", progress: {}, results: null, error: null, started_at: now(), finished_at: null });
+  return row;
+}
+export const updateBenchmarkRun = (id: string, patch: Partial<BenchmarkRunRow>) => db().update<BenchmarkRunRow>("benchmark_runs", { id }, patch);
+export const benchmarkRuns = (limit = 10) => db().select<BenchmarkRunRow>("benchmark_runs", {}, { orderBy: { column: "started_at", ascending: false }, limit });
+export const benchmarkRun = (id: string) => db().one<BenchmarkRunRow>("benchmark_runs", { id });

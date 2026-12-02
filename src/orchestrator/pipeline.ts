@@ -16,6 +16,7 @@ import type { MappedField } from "@/agents/mapper";
 import { getField } from "@/domain/fields/lmt-v4";
 import { normaliseChemistry } from "@/domain/chemistry";
 import { supplierKey } from "@/domain/identity";
+import { llmAvailable } from "@/lib/llm/client";
 import type { BatteryModel, DocType, DocumentRow, FactRow, FieldStatus, IntakeSummary, SpecFingerprint, Tier } from "@/domain/types";
 import { renderPdf } from "@/lib/pdf/render";
 import { store } from "@/lib/store";
@@ -57,7 +58,9 @@ const toB64 = (u: Uint8Array) => Buffer.from(u).toString("base64");
  */
 export async function processDocument(docId: string, runId: string, opts: { force?: boolean; asReply?: boolean } = {}): Promise<DocumentRow> {
   let doc = (await repo.documentById(docId))!;
-  if (doc.status === "read" && !opts.force) {
+  // Read once, reuse for every customer — unless it was read by heuristics only and a model is now available.
+  const upgrade = doc.status === "read" && doc.intake?.mode === "heuristic" && llmAvailable();
+  if (doc.status === "read" && !opts.force && !upgrade) {
     await skip(runId, "reader", `Read ${doc.title}`, "already read once (cached for every customer)");
     return doc;
   }

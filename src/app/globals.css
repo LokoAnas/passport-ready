@@ -21,6 +21,10 @@
   --net: #1d4ed8;
   --net-soft: #dbeafe;
   --muted-soft: #f4f4f5;
+  --c-rules: #8a8a93;
+  --c-nebius: #5f9a00;
+  --c-anthropic: #c2643f;
+  --c-openai: #0f8f6f;
 }
 
 @media (prefers-color-scheme: dark) {
@@ -43,6 +47,10 @@
     --net: #60a5fa;
     --net-soft: #1e3a8a66;
     --muted-soft: #27272a;
+    --c-rules: #9a9aa3;
+    --c-nebius: #8fd12a;
+    --c-anthropic: #e08a63;
+    --c-openai: #34c79f;
   }
 }
 
@@ -65,6 +73,10 @@
   --color-net: var(--net);
   --color-net-soft: var(--net-soft);
   --color-muted-soft: var(--muted-soft);
+  --color-c-rules: var(--c-rules);
+  --color-c-nebius: var(--c-nebius);
+  --color-c-anthropic: var(--c-anthropic);
+  --color-c-openai: var(--c-openai);
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
 }

@@ -117,8 +117,27 @@ export const curatorAgent = defineAgent({
 
     // ── prefill ──
     const qKey = supplierKey(input.supplierQuery);
-    const sup = input.suppliers.map((s) => ({ s, score: Math.max(similarSupplier(qKey, s), s.name.toLowerCase().includes(input.supplierQuery.toLowerCase()) ? 1 : 0) })).sort((a, b) => b.score - a.score)[0];
+    let sup = input.suppliers.map((s) => ({ s, score: Math.max(similarSupplier(qKey, s), s.name.toLowerCase().includes(input.supplierQuery.toLowerCase()) ? 1 : 0) })).sort((a, b) => b.score - a.score)[0];
     const none = (reason: string, supplierId: string | null = null) => ({ op: "prefill" as const, supplierId, supplierModelId: null, matchType: "none" as const, needsConfirmation: true, candidates: [], reason });
+    // Names come abbreviated or translated ("Dongguan GW Battery" = Greenway). When the deterministic
+    // match is weak, the LLM may propose a supplier; it only counts if the invoice's code or specs then
+    // match one of that supplier's packs (below), so a wrong guess still ends in "none".
+    let supplierByLlm = false;
+    if ((!sup || sup.score < 0.5) && input.suppliers.length) {
+      const pick = await ctx.llm({
+        role: "fast",
+        system: "A customer typed a battery supplier's name. Which supplier in the list do they mean? Names may be abbreviated (initials), translated, or carry city and legal-form noise. Answer -1 unless you are confident it is the same company.",
+        user: JSON.stringify({ typed: input.supplierQuery, invoiceLine: input.invoiceLine, suppliers: input.suppliers.map((s, i) => ({ index: i, name: s.name, aliases: s.aliases })) }),
+        schema: PickSupplier,
+        schemaName: "supplier_pick",
+        maxTokens: 512,
+      });
+      if (pick && pick.data.existingIndex >= 0 && pick.data.existingIndex < input.suppliers.length) {
+        sup = { s: input.suppliers[pick.data.existingIndex], score: 0.5 };
+        supplierByLlm = true;
+        ctx.note(`supplier proposed by LLM: ${sup.s.name} (${pick.data.reason})`);
+      }
+    }
     if (!sup || sup.score < 0.5) return none(`"${input.supplierQuery}" is not in the network yet`);
 
     const models = input.models.filter((m) => m.supplierId === sup.s.id);
@@ -127,11 +146,12 @@ export const curatorAgent = defineAgent({
     const invKeys = inv.codes.map(modelKey);
     const code = models.find((m) => invKeys.includes(m.key) || m.codes.map(modelKey).some((k) => invKeys.includes(k)));
     const candidates = models.map((m) => ({ id: m.id, key: m.key, detail: [m.fingerprint.voltage_v && `${m.fingerprint.voltage_v} V`, m.fingerprint.capacity_ah && `${m.fingerprint.capacity_ah} Ah`, m.fingerprint.energy_wh && `${m.fingerprint.energy_wh} Wh`, m.fingerprint.chemistry].filter(Boolean).join(" · ") }));
-    if (code) return { op: "prefill" as const, supplierId: sup.s.id, supplierModelId: code.id, matchType: "code" as const, needsConfirmation: false, candidates, reason: `invoice code matches ${code.key}` };
+    if (code) return { op: "prefill" as const, supplierId: sup.s.id, supplierModelId: code.id, matchType: "code" as const, needsConfirmation: supplierByLlm, candidates, reason: `${supplierByLlm ? `"${input.supplierQuery}" read as ${sup.s.name}; ` : ""}invoice code matches ${code.key}` };
 
     const invFp = { voltage_v: inv.voltage, capacity_ah: inv.capacity, energy_wh: inv.energy };
     const spec = models.map((m) => ({ m, r: fingerprintMatch(invFp, m.fingerprint) })).filter((x) => x.r.match);
-    if (spec.length === 1) return { op: "prefill" as const, supplierId: sup.s.id, supplierModelId: spec[0].m.id, matchType: "spec" as const, needsConfirmation: true, candidates, reason: `invoice specs match ${spec[0].m.key} (${spec[0].r.detail}); confirm it is the same pack` };
+    if (spec.length === 1) return { op: "prefill" as const, supplierId: sup.s.id, supplierModelId: spec[0].m.id, matchType: supplierByLlm ? ("llm" as const) : ("spec" as const), needsConfirmation: true, candidates, reason: `${supplierByLlm ? `"${input.supplierQuery}" read as ${sup.s.name}; ` : ""}invoice specs match ${spec[0].m.key} (${spec[0].r.detail}); confirm it is the same pack` };
+    if (supplierByLlm) return none(`"${input.supplierQuery}" might be ${sup.s.name}, but no pack matches the invoice; check the supplier`, null);
     if (models.length === 1 && !inv.voltage && !inv.capacity && !inv.codes.length) return { op: "prefill" as const, supplierId: sup.s.id, supplierModelId: models[0].id, matchType: "single_model" as const, needsConfirmation: true, candidates, reason: `only one ${sup.s.name} pack in the network; confirm it is yours` };
 
     const llm = await ctx.llm({

@@ -6,8 +6,9 @@
 import "./_env";
 import { promises as fs } from "node:fs";
 import path from "node:path";
-import { env, modes } from "@/lib/env";
+import { env, modes, providerKey, PROVIDER_ORDER, type ProviderId } from "@/lib/env";
 import { listModels, probeModel } from "@/lib/llm/client";
+import { modelsFor, PROVIDER_LABEL } from "@/lib/llm/models";
 import { SupabaseStore } from "@/lib/store/supabase";
 import { renderPdf } from "@/lib/pdf/render";
 
@@ -34,39 +35,41 @@ async function samplePng(): Promise<string | null> {
   }
 }
 
-async function nebius() {
+async function llm(p: ProviderId) {
   const e = env();
-  if (modes().llm === "mock") return add({ service: "Nebius (Nemotron)", status: "mock", detail: "NEBIUS_API_KEY not set — agents use deterministic heuristics" });
+  const label = `${PROVIDER_LABEL[p]} (${p})`;
+  const keyName = { nebius: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" }[p];
+  if (!providerKey(e, p)) return add({ service: label, status: "mock", detail: `${keyName} not set` });
   let available: string[] = [];
   try {
-    const { v, ms } = await timed(listModels);
+    const { v, ms } = await timed(() => listModels(p));
     available = v;
-    add({ service: "Nebius /models", status: "ok", detail: `${v.length} models listed in ${ms} ms (${e.NEBIUS_BASE_URL})` });
+    add({ service: `${label} /models`, status: "ok", detail: `${v.length} models listed in ${ms} ms` });
   } catch (err) {
-    return add({ service: "Nebius /models", status: "fail", detail: `${(err as Error).message} — check NEBIUS_API_KEY and NEBIUS_BASE_URL` });
+    return add({ service: `${label} /models`, status: "fail", detail: `${(err as Error).message} — check ${keyName}` });
   }
-  const roles: [string, string][] = [["MODEL_FAST", e.MODEL_FAST], ["MODEL_VISION", e.MODEL_VISION], ["MODEL_JUDGE", e.MODEL_JUDGE], ["MODEL_FALLBACK", e.MODEL_FALLBACK]];
+  const models = modelsFor(p);
   const schemaSupport: boolean[] = [];
-  for (const [role, id] of roles) {
+  for (const role of ["fast", "vision", "judge", "fallback"] as const) {
+    const id = models[role];
     if (available.length && !available.includes(id)) {
-      const close = available.filter((m) => m.toLowerCase().includes("nemotron")).slice(0, 6);
-      add({ service: role, status: "fail", detail: `"${id}" not in /models. Nemotron ids available: ${close.join(", ") || "none"} — set ${role} in .env.local` });
+      add({ service: `  ${role}`, status: "fail", detail: `"${id}" not in /models — set the ${role} model env var` });
       continue;
     }
     const { v, ms } = await timed(() => probeModel(id));
     schemaSupport.push(v.jsonSchema);
-    add({ service: role, status: v.ok ? "ok" : "fail", detail: v.ok ? `${id} · JSON ok · json_schema ${v.jsonSchema ? "supported" : "rejected → prompt mode"} · ${ms} ms` : `${id}: ${v.error ?? `unparseable reply: ${v.text.slice(0, 120)}`}` });
+    add({ service: `  ${role}`, status: v.ok ? "ok" : "fail", detail: v.ok ? `${id} · JSON ok · json_schema ${v.jsonSchema ? "supported" : "rejected → prompt mode"} · ${ms} ms` : `${id}: ${v.error ?? `unparseable reply: ${v.text.slice(0, 120)}`}` });
   }
   const png = await samplePng();
-  if (!png) add({ service: "Vision (page image)", status: "warn", detail: "no sample page (run npm run dataset:fetch) — image input untested" });
+  if (!png) add({ service: "  vision (page image)", status: "warn", detail: "no sample page (run npm run dataset:fetch) — image input untested" });
   else {
-    const { v, ms } = await timed(() => probeModel(e.MODEL_VISION, { image: png }));
-    add({ service: "Vision (page image)", status: v.ok ? "ok" : "fail", detail: v.ok ? `image_url data-URI accepted by ${e.MODEL_VISION} · ${ms} ms` : `${v.error ?? v.text.slice(0, 120)} — Reader will fall back to text layer only` });
+    const { v, ms } = await timed(() => probeModel(models.vision, { image: png }));
+    add({ service: "  vision (page image)", status: v.ok ? "ok" : "fail", detail: v.ok ? `image accepted by ${models.vision} · ${ms} ms` : `${v.error ?? v.text.slice(0, 120)} — Reader falls back to the text layer` });
   }
-  if (schemaSupport.length) {
+  if (p === "nebius" && schemaSupport.length) {
     const all = schemaSupport.every(Boolean);
     const none = schemaSupport.every((x) => !x);
-    add({ service: "LLM_JSON_MODE", status: "ok", detail: `currently "${e.LLM_JSON_MODE}"; recommended "${all ? "json_schema" : none ? "json_object" : "auto"}" (auto learns per model at runtime)` });
+    add({ service: "  LLM_JSON_MODE", status: "ok", detail: `currently "${e.LLM_JSON_MODE}"; recommended "${all ? "json_schema" : none ? "json_object" : "auto"}" (auto learns per model at runtime)` });
   }
 }
 
@@ -122,13 +125,15 @@ async function dataset() {
 
 async function main() {
   console.log("PassReady doctor\n");
-  await nebius();
+  for (const p of PROVIDER_ORDER) await llm(p);
+  add({ service: "Agents run on", status: modes().llmProvider ? "ok" : "mock", detail: modes().llmProvider ? `${PROVIDER_LABEL[modes().llmProvider!]} (LLM_PROVIDER=${env().LLM_PROVIDER})` : "heuristics only" });
   await supabase();
   await tavily();
   edges();
   await dataset();
   const failed = rows.filter((r) => r.status === "fail");
-  console.log(`\n${failed.length ? `❌ ${failed.length} configured service(s) failing` : "All configured services OK"} · live: ${Object.entries(modes()).filter(([, v]) => v === "live").map(([k]) => k).join(", ") || "none (full mock mode)"}`);
+  const live = Object.entries(modes()).filter(([, v]) => v === "live").map(([k]) => k);
+  console.log(`\n${failed.length ? `❌ ${failed.length} check(s) failing` : "All configured services OK"} · live: ${live.join(", ") || "none (full mock mode)"}`);
   process.exit(failed.length ? 1 : 0);
 }
 
