@@ -6,7 +6,7 @@ const nextConfig: NextConfig = {
   // mupdf ships WASM + top-level await; keep it out of the server bundle.
   serverExternalPackages: ["mupdf"],
   outputFileTracingIncludes: {
-    "/api/**": ["./data/manifest.json", "./data/cassettes/**"],
+    "/api/**": ["./data/manifest.json", "./data/cassettes/**", "./data/public/*.pdf"],
   },
   turbopack: {
     rules: {

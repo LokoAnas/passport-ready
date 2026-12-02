@@ -1,0 +1,10 @@
+# Never upload secrets, local data or build output. (data/public PDFs ARE uploaded on CLI deploys
+# so the demo does not depend on third-party hosts; git deploys fall back to fetching the URLs.)
+.env*
+!.env.example
+.data
+.next
+node_modules
+supabase/.temp
+.claude
+*.tsbuildinfo
