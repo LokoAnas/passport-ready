@@ -1,0 +1,140 @@
+/* Solution stack: isometric plates that open around the selected layer. */
+
+.ss-wrap {
+  --ss-size: 230px;
+  --ss-1: #d7efe9;
+  --ss-2: #b5e2d7;
+  --ss-3: #8fd1c2;
+  --ss-4: #63baa8;
+  --ss-5: #3a9d8b;
+  --ss-6: #1f7d6e;
+  --ss-top: #18181b;
+  --ss-edge: rgba(0, 0, 0, 0.22);
+  --ss-text: #0b3b33;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) .ss-wrap {
+    --ss-1: #123a34;
+    --ss-2: #15493f;
+    --ss-3: #17584c;
+    --ss-4: #1a6a5b;
+    --ss-5: #1f8070;
+    --ss-6: #2aa08b;
+    --ss-top: #f4f4f5;
+    --ss-edge: rgba(0, 0, 0, 0.5);
+    --ss-text: #e6fffa;
+  }
+}
+:root[data-theme="dark"] .ss-wrap {
+  --ss-1: #123a34;
+  --ss-2: #15493f;
+  --ss-3: #17584c;
+  --ss-4: #1a6a5b;
+  --ss-5: #1f8070;
+  --ss-6: #2aa08b;
+  --ss-top: #f4f4f5;
+  --ss-edge: rgba(0, 0, 0, 0.5);
+  --ss-text: #e6fffa;
+}
+
+.ss-stage {
+  position: relative;
+  height: 520px;
+  perspective: 1800px;
+  display: grid;
+  place-items: center;
+}
+.ss-scene {
+  position: relative;
+  width: var(--ss-size);
+  height: var(--ss-size);
+  transform-style: preserve-3d;
+  transform: translateY(150px) rotateX(58deg) rotateZ(-42deg);
+}
+
+.ss-plate {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  border: 0;
+  padding: 0;
+  background: transparent;
+  cursor: pointer;
+  pointer-events: none; /* only the face is clickable: the edge and shadow overlap the plate below */
+  transition: transform 0.75s cubic-bezier(0.22, 0.9, 0.24, 1), opacity 0.4s;
+}
+.ss-face {
+  pointer-events: auto;
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  align-items: flex-start;
+  padding: 18px 20px;
+  color: var(--ss-text);
+  text-align: left;
+  background:
+    linear-gradient(135deg, rgba(255, 255, 255, 0.28), transparent 55%),
+    var(--ss-c);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.25);
+  transition: box-shadow 0.3s, filter 0.3s;
+}
+/* Plate thickness: a darker copy just below the face. */
+.ss-plate::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 18px;
+  background: var(--ss-c);
+  filter: brightness(0.72);
+  transform: translateZ(-9px);
+  box-shadow: 0 0 0 1px var(--ss-edge);
+  pointer-events: none;
+}
+/* Soft shadow on the plate below. */
+.ss-plate::after {
+  content: "";
+  position: absolute;
+  inset: 8%;
+  border-radius: 18px;
+  background: rgba(0, 0, 0, 0.18);
+  filter: blur(14px);
+  transform: translateZ(-30px);
+  pointer-events: none;
+}
+.ss-plate:nth-child(1) { --ss-c: var(--ss-1); }
+.ss-plate:nth-child(2) { --ss-c: var(--ss-2); }
+.ss-plate:nth-child(3) { --ss-c: var(--ss-3); }
+.ss-plate:nth-child(4) { --ss-c: var(--ss-4); }
+.ss-plate:nth-child(5) { --ss-c: var(--ss-5); --ss-text: #f0fdfa; }
+.ss-plate:nth-child(6) { --ss-c: var(--ss-6); --ss-text: #f0fdfa; }
+.ss-plate[data-top] { --ss-c: var(--ss-top); --ss-text: var(--bg); }
+
+.ss-num { font-family: var(--font-geist-mono), ui-monospace, monospace; font-size: 13px; opacity: 0.75; letter-spacing: 0.08em; }
+.ss-name { font-size: 22px; font-weight: 650; letter-spacing: -0.01em; line-height: 1.1; }
+
+.ss-stage[data-ready] .ss-plate:not([data-active]) .ss-face { filter: saturate(0.75); }
+.ss-plate:hover .ss-face { box-shadow: inset 0 0 0 2px rgba(255, 255, 255, 0.55); }
+.ss-plate[data-active] .ss-face {
+  box-shadow: inset 0 0 0 2px var(--accent), 0 0 0 3px var(--accent-soft);
+}
+.ss-plate:focus-visible { outline: none; }
+.ss-plate:focus-visible .ss-face { box-shadow: inset 0 0 0 3px var(--accent); }
+
+.ss-card { animation: ss-in 0.45s cubic-bezier(0.22, 0.9, 0.24, 1); }
+@keyframes ss-in {
+  from { opacity: 0; transform: translateY(10px); }
+  to { opacity: 1; transform: none; }
+}
+
+@media (max-width: 640px) {
+  .ss-stage { height: 400px; }
+  .ss-scene { --ss-size: 170px; transform: translateY(120px) rotateX(58deg) rotateZ(-42deg) scale(0.9); }
+  .ss-name { font-size: 17px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ss-plate, .ss-card { transition: none; animation: none; }
+}

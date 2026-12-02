@@ -14,10 +14,15 @@ export const PROVIDER_LABEL: Record<ProviderId, string> = { nebius: "Nemotron", 
 export const EFFORT: Record<ModelRole, "low" | "medium" | "high"> = { fast: "low", vision: "medium", judge: "high", fallback: "low" };
 
 const MODELS: Record<ProviderId, (e: Env) => Record<ModelRole, string>> = {
-  nebius: (e) => (e.LLM_PROFILE === "super_vl" ? superVl(e) : { fast: e.MODEL_FAST, vision: e.MODEL_VISION, judge: e.MODEL_JUDGE, fallback: e.MODEL_FALLBACK }),
+  nebius: (e) => (e.LLM_PROFILE === "super_vl" ? superVl(e) : tiered(e)),
   anthropic: (e) => ({ fast: e.CLAUDE_MODEL_FAST, vision: e.CLAUDE_MODEL_VISION, judge: e.CLAUDE_MODEL_JUDGE, fallback: e.CLAUDE_MODEL_FALLBACK }),
   openai: (e) => ({ fast: e.OPENAI_MODEL_FAST, vision: e.OPENAI_MODEL_VISION, judge: e.OPENAI_MODEL_JUDGE, fallback: e.OPENAI_MODEL_FALLBACK }),
 };
+
+/** Nemotron sized per role: Lightning for fast agents, Super VL for reading, Ultra for judging. */
+export function tiered(e: Env = env()): Record<ModelRole, string> {
+  return { fast: e.MODEL_FAST, vision: e.MODEL_VISION, judge: e.MODEL_JUDGE, fallback: e.MODEL_FALLBACK };
+}
 
 /** Every role on Nemotron 3.5 Super VL; the text-only fallback stays as the safety net. */
 export function superVl(e: Env = env()): Record<ModelRole, string> {

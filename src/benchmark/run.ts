@@ -15,7 +15,7 @@ import { LMT_FIELDS } from "@/domain/fields/lmt-v4";
 import { supplierKey } from "@/domain/identity";
 import { DOC_TYPE_LABEL, type DocType, type FactRow } from "@/domain/types";
 import { env, PROVIDER_ORDER, providerKey } from "@/lib/env";
-import { modelsFor, PROVIDER_LABEL, superVl, withLlm, type LlmCallInfo, type ModelRole } from "@/lib/llm/models";
+import { modelsFor, PROVIDER_LABEL, superVl, tiered, withLlm, type LlmCallInfo, type ModelRole } from "@/lib/llm/models";
 import { renderPdf } from "@/lib/pdf/render";
 import type { PageKind, PageLine } from "@/lib/pdf/layout";
 import { scoreLabels, type FactLike, type LabelFile } from "./match";
@@ -133,7 +133,7 @@ async function runContender(id: ContenderId, docs: Doc[], vcase: Awaited<ReturnT
     if (c.model) t.models.add(c.model);
     tap.set(c.agent, t);
   };
-  const ctx = id === "rules" ? { disabled: true, onCall } : id === "nebius_vl" ? { provider: "nebius" as const, models: superVl(), noCache: true, onCall } : { provider: id, noCache: true, onCall };
+  const ctx = id === "rules" ? { disabled: true, onCall } : id === "nebius_vl" ? { provider: "nebius" as const, models: superVl(), noCache: true, onCall } : id === "nebius" ? { provider: "nebius" as const, models: tiered(), noCache: true, onCall } : { provider: id, noCache: true, onCall };
   const secs = (t0: number) => (Date.now() - t0) / 1000;
 
   return withLlm(ctx, async () => {
@@ -270,11 +270,11 @@ export function benchmarkContenders(): { id: ContenderId; available: boolean }[]
 }
 
 export function contenderLabel(id: ContenderId): string {
-  return id === "rules" ? "Rules only" : id === "nebius_vl" ? "Nemotron Super VL" : PROVIDER_LABEL[id];
+  return id === "rules" ? "Rules only" : id === "nebius_vl" ? "Nemotron Super VL" : id === "nebius" ? "Nemotron tiered" : PROVIDER_LABEL[id];
 }
 
 export function contenderModels(id: ContenderId): Partial<Record<ModelRole, string>> | null {
-  return id === "rules" ? null : id === "nebius_vl" ? superVl() : modelsFor(id);
+  return id === "rules" ? null : id === "nebius_vl" ? superVl() : id === "nebius" ? tiered() : modelsFor(id);
 }
 
 export const KEY_FOR: Record<Exclude<ContenderId, "rules">, string> = { nebius: "NEBIUS_API_KEY", nebius_vl: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };

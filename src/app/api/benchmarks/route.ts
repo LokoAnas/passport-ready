@@ -19,7 +19,9 @@ export const GET = handle(async () => {
     label: contenderLabel(c.id),
     models: c.id === "rules" ? null : Object.fromEntries(Object.entries(contenderModels(c.id) ?? {}).map(([role, m]) => [role, { id: m, price: priceOf(m!) }])),
   }));
-  return ok({ runs, contenders, canRun: !!env().BENCHMARK_TOKEN });
+  // Demo site: the token is shown on the page so anyone at the event can start a run.
+  // Spend stays bounded by the one-run-at-a-time rule and the 10-minute cooldown below.
+  return ok({ runs, contenders, canRun: !!env().BENCHMARK_TOKEN, demoToken: env().BENCHMARK_TOKEN ?? null });
 });
 
 const Body = z.object({ token: z.string().min(1), suite: z.enum(["quick", "full"]).default("quick") });

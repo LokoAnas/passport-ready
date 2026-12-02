@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { AgentRoster } from "@/components/AgentRoster";
 import { PassportBook } from "@/components/passport/PassportBook";
+import { SolutionStack } from "@/components/stack/SolutionStack";
 
 export default function Home() {
   return (
@@ -39,6 +40,7 @@ export default function Home() {
         </div>
         <PassportBook />
       </section>
+      <SolutionStack />
       <AgentRoster />
     </div>
   );

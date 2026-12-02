@@ -11,13 +11,51 @@ type Configured = {
   label: string;
   models: Record<string, { id: string; price: { in: number; out: number } | null }> | null;
 };
-type Data = { runs: BenchmarkRunRow[]; contenders: Configured[]; canRun: boolean };
+type Data = { runs: BenchmarkRunRow[]; contenders: Configured[]; canRun: boolean; demoToken: string | null };
 
 const COLOR: Record<ContenderId, string> = { rules: "var(--c-rules)", nebius: "var(--c-nebius)", nebius_vl: "var(--c-nebius-vl)", anthropic: "var(--c-anthropic)", openai: "var(--c-openai)" };
 const KEY: Record<ContenderId, string> = { rules: "", nebius: "NEBIUS_API_KEY", nebius_vl: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const usd = (x: number) => (x === 0 ? "$0" : x < 0.01 ? `$${x.toFixed(4)}` : `$${x.toFixed(3)}`);
 const sec = (x: number) => (x < 10 ? `${x.toFixed(1)} s` : `${Math.round(x)} s`);
+
+/** "claude-opus-5-5" → "Claude Opus 5.5", "gpt-6.2-astra" → "GPT-6.2 Astra", "nvidia/Nemotron-3_5-Lightning" → "Nemotron 3.5 Lightning". */
+export function modelName(id: string): string {
+  const bare = id.replace(/^.*\//, "");
+  const claude = bare.match(/^claude-([a-z]+)-(\d+)-(\d+)$/);
+  if (claude) return `Claude ${cap(claude[1])} ${claude[2]}.${claude[3]}`;
+  const gpt = bare.match(/^gpt-([\d.]+)-?([a-z]*)$/);
+  if (gpt) return `GPT-${gpt[1]}${gpt[2] ? ` ${cap(gpt[2])}` : ""}`;
+  if (/^nemotron/i.test(bare)) {
+    return bare
+      .replace(/^nemotron/i, "Nemotron")
+      .replace(/-(\d)_(\d)/, " $1.$2")
+      .split("-")
+      .map((part, i) => (i === 0 ? part : /^\d+b$|^a\d+b$/i.test(part) ? part.toUpperCase() : /^vl$/i.test(part) ? "VL" : cap(part)))
+      .join(" ")
+      .replace(/(\d+B) (A\d+B)/, "$1-$2");
+  }
+  return bare;
+}
+const cap = (w: string) => w.charAt(0).toUpperCase() + w.slice(1);
+
+const ROLE_LABEL: Record<string, string> = { vision: "reading", judge: "judging", fast: "fast agents", fallback: "fallback" };
+const ROLE_ORDER = ["vision", "judge", "fast", "fallback"];
+
+/** Distinct models with the roles each one plays, reading model first. */
+function modelRoles(models: Record<string, string> | null): { id: string; name: string; roles: string[] }[] {
+  if (!models) return [];
+  const out: { id: string; name: string; roles: string[] }[] = [];
+  for (const role of ROLE_ORDER) {
+    const id = models[role];
+    if (!id) continue;
+    const hit = out.find((m) => m.id === id);
+    if (hit) hit.roles.push(ROLE_LABEL[role]);
+    else out.push({ id, name: modelName(id), roles: [ROLE_LABEL[role]] });
+  }
+  return out;
+}
+const configuredModels = (c: Configured) => (c.models ? Object.fromEntries(Object.entries(c.models).map(([k, m]) => [k, m.id])) : null);
 
 export function BenchmarksClient() {
   const { data, reload } = usePoll<Data>("/api/benchmarks", { fast: (d) => d.runs[0]?.status === "running", fastMs: 2500, slowMs: 30000 });
@@ -55,10 +93,10 @@ export function BenchmarksClient() {
             <ContenderCards results={results} configured={configured} />
           )}
           {results && results.contenders.some((c) => c.overall) && (
-            <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
+            <>
+              <Leaderboard results={results} configured={data.contenders} />
               <AgentMatrix results={results} />
-              <CostAccuracy results={results} />
-            </div>
+            </>
           )}
           {!results && !running && <Empty>No benchmark yet. Run <code>npm run bench</code> or start a quick run below.</Empty>}
           <RunPanel data={data} running={running} onStarted={reload} />
@@ -154,9 +192,17 @@ function ContenderCards({ results, configured }: { results?: BenchmarkResults; c
               <h2 className="font-semibold">{cfg.label}</h2>
               {(cfg.id === "nebius" || cfg.id === "nebius_vl") && <Badge tone="accent">open model</Badge>}
             </div>
-            <p className="mt-0.5 truncate font-mono text-[11px] text-ink-3" title={cfg.models ? Object.entries(cfg.models).map(([k, m]) => `${k}: ${m.id}`).join("\n") : undefined}>
-              {cfg.models ? [...new Set(Object.values(cfg.models).map((m) => m.id))].slice(0, 2).join(" · ") : "deterministic extractors + rules"}
-            </p>
+            {cfg.models ? (
+              <ul className="mt-1.5 space-y-0.5">
+                {modelRoles(r?.models ? (r.models as Record<string, string>) : configuredModels(cfg)).map((m) => (
+                  <li key={m.id} className="text-[12px] leading-snug" title={m.id}>
+                    <span className="font-medium text-ink">{m.name}</span> <span className="text-ink-3">· {m.roles.join(", ")}</span>
+                  </li>
+                ))}
+              </ul>
+            ) : (
+              <p className="mt-1.5 text-[12px] text-ink-3">No model · deterministic extractors + rules</p>
+            )}
             {!cfg.available ? (
               <p className="mt-6 text-sm text-ink-3">Not configured. Add <code>{KEY[cfg.id]}</code> and it joins the next run.</p>
             ) : r?.error ? (
@@ -251,55 +297,112 @@ function Cell({ a, color, top }: { a: AgentResult; color: string; top: boolean }
   );
 }
 
-/* ───────────────────────── Cost vs accuracy ───────────────────────── */
+/* ───────────────────────── Leaderboard ───────────────────────── */
 
-function CostAccuracy({ results }: { results: BenchmarkResults }) {
-  const pts = results.contenders.filter((c) => c.overall).map((c) => ({ id: c.id, label: c.label, x: c.overall!.costPerPassport, y: c.overall!.extraction }));
-  const W = 320;
-  const H = 220;
-  const pad = { l: 40, r: 16, t: 14, b: 34 };
-  const maxX = Math.max(...pts.map((p) => p.x), 0.01) * 1.15;
-  const minY = Math.max(0, Math.floor((Math.min(...pts.map((p) => p.y)) - 0.1) * 10) / 10);
-  const sx = (x: number) => pad.l + (x / maxX) * (W - pad.l - pad.r);
-  const sy = (y: number) => H - pad.b - ((y - minY) / (1 - minY)) * (H - pad.t - pad.b);
-  const yTicks = [minY, (minY + 1) / 2, 1];
+type MetricKey = "extraction" | "agents" | "scan" | "cost" | "time";
+const METRICS: { key: MetricKey; label: string; lowerIsBetter?: boolean; pick: (o: NonNullable<ContenderResult["overall"]>) => number | undefined; fmt: (x: number) => string; note: string }[] = [
+  { key: "extraction", label: "Extraction", pick: (o) => o.extraction, fmt: pct, note: "Share of hand-labelled passport values found in the supplier PDFs, with a verified quote." },
+  { key: "agents", label: "Agent score", pick: (o) => o.agentScore, fmt: pct, note: "Mean score across the agent tasks (intake, reading, judging, chasing, matching)." },
+  { key: "scan", label: "Scanned pages", pick: (o) => o.scanExtraction, fmt: pct, note: "Same pages with the text layer removed: the model must read the image." },
+  { key: "cost", label: "Cost", lowerIsBetter: true, pick: (o) => o.costPerPassport, fmt: usd, note: "Measured API spend for one 3-document passport. Shorter bar is better." },
+  { key: "time", label: "Time", lowerIsBetter: true, pick: (o) => o.secondsPerPassport, fmt: sec, note: "Wall-clock seconds for one 3-document passport. Shorter bar is better." },
+];
+
+function Leaderboard({ results, configured }: { results: BenchmarkResults; configured: Configured[] }) {
+  const [key, setKey] = useState<MetricKey>("extraction");
+  const metric = METRICS.find((m) => m.key === key)!;
+  const rows = results.contenders
+    .filter((c) => c.overall && metric.pick(c.overall) !== undefined)
+    .filter((c) => !(metric.lowerIsBetter && c.id === "rules")) // free and instant, but finds nothing new
+    .map((c) => ({ c, v: metric.pick(c.overall!)! }))
+    .sort((a, b) => (metric.lowerIsBetter ? a.v - b.v : b.v - a.v));
+  const max = Math.max(...rows.map((r) => r.v), 1e-9);
+  const leader = rows[0]?.v ?? 0;
+  const scale = metric.lowerIsBetter ? max : Math.max(1, max); // percentages run 0..100%
+  const rank = (v: number) => 1 + rows.filter((r) => (metric.lowerIsBetter ? r.v < v - 1e-9 : r.v > v + 1e-9)).length;
+  const gap = (v: number) => {
+    if (Math.abs(v - leader) < 1e-9) return "leader";
+    if (metric.key === "cost" || metric.key === "time") return `${(v / leader).toFixed(1)}× the leader`;
+    return `−${Math.round((leader - v) * 100)} pts`;
+  };
+  const primary = (c: ContenderResult) => {
+    const cfg = configured.find((x) => x.id === c.id);
+    const m = modelRoles(c.models ? (c.models as Record<string, string>) : cfg ? configuredModels(cfg) : null)[0];
+    return m ? m.name : "no model";
+  };
+
   return (
-    <Card title="Cost vs accuracy">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-full" role="img" aria-label="Cost per passport against extraction accuracy for each contender">
-        {yTicks.map((t) => (
-          <g key={t}>
-            <line x1={pad.l} x2={W - pad.r} y1={sy(t)} y2={sy(t)} stroke="var(--line)" />
-            <text x={pad.l - 6} y={sy(t) + 3} textAnchor="end" fontSize="10" fill="var(--ink-3)">{pct(t)}</text>
-          </g>
+    <Card title="Leaderboard">
+      <div className="mb-3 flex flex-wrap gap-1.5" role="tablist" aria-label="Rank by">
+        {METRICS.map((m) => (
+          <button
+            key={m.key}
+            type="button"
+            role="tab"
+            aria-selected={m.key === key}
+            onClick={() => setKey(m.key)}
+            className={cn("rounded-full border px-3 py-1 text-[13px] transition", m.key === key ? "border-ink bg-ink text-panel" : "border-line text-ink-2 hover:bg-panel-2")}
+          >
+            {m.label}
+          </button>
         ))}
-        <line x1={pad.l} x2={W - pad.r} y1={H - pad.b} y2={H - pad.b} stroke="var(--ink-3)" />
-        <text x={pad.l} y={H - 10} fontSize="10" fill="var(--ink-3)">$0</text>
-        <text x={W - pad.r} y={H - 10} textAnchor="end" fontSize="10" fill="var(--ink-3)">{usd(maxX)} per passport</text>
-        {labelled(pts.map((p) => ({ ...p, cx: sx(p.x), cy: sy(p.y) })), W).map((p) => (
-          <g key={p.id}>
-            <circle cx={p.cx} cy={p.cy} r={6} fill={COLOR[p.id]} />
-            <text x={p.lx} y={p.ly} textAnchor={p.anchor} fontSize="11" fill="var(--ink)">{p.label}</text>
-          </g>
-        ))}
-      </svg>
-      <p className="mt-2 text-[12px] text-ink-3">Up and to the left is better: more values found for less money.</p>
+      </div>
+      <p className="mb-4 text-[12px] text-ink-3">{metric.note}</p>
+      <ol className="space-y-2.5">
+        {rows.map(({ c, v }) => {
+          const r = rank(v);
+          const first = r === 1;
+          return (
+            <li key={c.id} className="grid grid-cols-[1.75rem_minmax(0,1fr)_4.5rem] items-center gap-x-3 gap-y-1.5 sm:grid-cols-[1.75rem_minmax(0,13rem)_minmax(0,1fr)_4.5rem]">
+              <span className={cn("grid size-7 place-items-center rounded-full text-[13px] font-semibold tabular-nums", first ? "bg-ok text-panel" : "bg-panel-2 text-ink-2")}>{r}</span>
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5 truncate text-sm font-medium">
+                  <span className="size-2 shrink-0 rounded-full" style={{ background: COLOR[c.id] }} />
+                  {c.label}
+                </div>
+                <div className="truncate text-[11px] text-ink-3">{primary(c)}</div>
+              </div>
+              <div className="relative col-span-3 row-start-2 h-6 min-w-0 overflow-hidden rounded-md bg-panel-2 sm:col-span-1 sm:col-start-3 sm:row-start-1">
+                  <div
+                    className="absolute inset-y-0 left-0 rounded-md transition-[width] duration-700 ease-out"
+                    style={{ width: `${Math.max(2, (v / scale) * 100)}%`, background: COLOR[c.id], opacity: first ? 1 : 0.7 }}
+                  />
+                {!metric.lowerIsBetter && [0.25, 0.5, 0.75].map((t) => <span key={t} className="absolute inset-y-0 w-px bg-line" style={{ left: `${t * 100}%` }} />)}
+              </div>
+              <div className="col-start-3 row-start-1 text-right sm:col-start-4">
+                <div className="text-sm font-semibold tabular-nums">{metric.fmt(v)}</div>
+                <div className={cn("text-[10.5px] tabular-nums", first ? "text-ok" : "text-ink-3")}>{gap(v)}</div>
+              </div>
+            </li>
+          );
+        })}
+      </ol>
+      <ValueStrip results={results} />
     </Card>
   );
 }
 
-/** Place point labels so close points don't print on top of each other. */
-function labelled<P extends { cx: number; cy: number }>(pts: P[], W: number) {
-  const placed: { x: number; y: number }[] = [];
-  return [...pts]
-    .sort((a, b) => a.cy - b.cy || a.cx - b.cx)
-    .map((p) => {
-      const anchor: "start" | "end" = p.cx > W - 90 ? "end" : "start";
-      const lx = p.cx + (anchor === "end" ? -9 : 9);
-      let ly = p.cy + 4;
-      while (placed.some((q) => Math.abs(q.x - lx) < 70 && Math.abs(q.y - ly) < 13)) ly += 13;
-      placed.push({ x: lx, y: ly });
-      return { ...p, lx, ly, anchor };
-    });
+/** One line per contender: accuracy and price side by side, the trade-off in plain numbers. */
+function ValueStrip({ results }: { results: BenchmarkResults }) {
+  const llm = results.contenders.filter((c) => c.overall && c.id !== "rules" && c.overall.costPerPassport > 0);
+  if (llm.length < 2) return null;
+  const cheapest = Math.min(...llm.map((c) => c.overall!.costPerPassport));
+  return (
+    <div className="mt-5 border-t border-line pt-3">
+      <p className="mb-2 text-[11px] uppercase tracking-wide text-ink-3">Accuracy for the money</p>
+      <div className="grid gap-2 sm:grid-cols-2 xl:grid-cols-4">
+        {[...llm].sort((a, b) => a.overall!.costPerPassport - b.overall!.costPerPassport).map((c) => (
+          <div key={c.id} className="rounded-lg border border-line px-3 py-2">
+            <div className="flex items-center gap-1.5 text-[13px] font-medium"><span className="size-2 rounded-full" style={{ background: COLOR[c.id] }} />{c.label}</div>
+            <div className="mt-0.5 text-[12px] tabular-nums text-ink-2">
+              {pct(c.overall!.extraction)} at {usd(c.overall!.costPerPassport)}
+              <span className="text-ink-3"> · {c.overall!.costPerPassport / cheapest < 1.05 ? "cheapest" : `${(c.overall!.costPerPassport / cheapest).toFixed(1)}× cost`}</span>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
 }
 
 /* ───────────────────────── Run + history ───────────────────────── */
@@ -328,7 +431,7 @@ function RunPanel({ data, running, onStarted }: { data: Data; running: Benchmark
             <p className="flex items-center gap-2 text-sm"><Spinner className="text-accent" /> {running.suite} benchmark running since {new Date(running.started_at).toLocaleTimeString()}</p>
             <ul className="space-y-1">
               {Object.entries(running.progress ?? {}).map(([k, v]) => (
-                <li key={k} className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full" style={{ background: COLOR[k as ContenderId] }} /><span className="w-20 text-ink-2">{k}</span><span className="text-ink-3">{v}</span></li>
+                <li key={k} className="flex items-center gap-2 text-[13px]"><span className="size-2 rounded-full" style={{ background: COLOR[k as ContenderId] }} /><span className="w-36 shrink-0 text-ink-2">{data.contenders.find((c) => c.id === k)?.label ?? k}</span><span className="text-ink-3">{v}</span></li>
               ))}
             </ul>
           </div>
@@ -336,9 +439,16 @@ function RunPanel({ data, running, onStarted }: { data: Data; running: Benchmark
           <div className="space-y-2">
             <p className="text-sm text-ink-2">Quick suite: 2 PDFs (Greenway SDS + Prophete DoC) and all agent tasks, every configured provider in parallel. About a minute; uses real API credit.</p>
             <div className="flex gap-2">
-              <Input type="password" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Benchmark token" autoComplete="off" />
+              <Input type="text" value={token} onChange={(e) => setToken(e.target.value)} placeholder="Benchmark token" autoComplete="off" />
               <Button onClick={start} busy={busy} disabled={!token}>Run quick benchmark</Button>
             </div>
+            {data.demoToken && (
+              <p className="flex flex-wrap items-center gap-1.5 rounded-md bg-panel-2 px-2.5 py-1.5 text-[12px] text-ink-2">
+                Demo token: <code className="rounded bg-panel px-1.5 py-0.5 font-mono text-ink">{data.demoToken}</code>
+                <button type="button" onClick={() => setToken(data.demoToken!)} className="font-medium text-accent hover:underline">Use it</button>
+                <span className="text-ink-3">· one run at a time, 10 min cooldown</span>
+              </p>
+            )}
             {msg && <p className="text-sm text-bad">{msg}</p>}
           </div>
         ) : (
