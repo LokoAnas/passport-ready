@@ -411,7 +411,16 @@ export function PassportBook({ compact = false, keyboard = true, showcase }: { c
   return (
     <div>
     <div className={`pb-wrap${compact ? " pb-compact" : ""}`} ref={wrapRef}>
-      <div className="pb-book">
+      <div className={`pb-book${flipped === 0 ? " is-closed" : flipped === n ? " is-back" : ""}`}>
+        {flipped === 0 && (
+          <div className="pb-hint" aria-hidden>
+            <span className="pb-hint-text">Click to open</span>
+            <svg viewBox="0 0 120 80" className="pb-hint-arrow" fill="none" stroke="currentColor" strokeWidth="2.4" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M8 14c26-10 62-4 80 22 6 9 9 18 10 28" />
+              <path d="m86 54 12 12 10-15" />
+            </svg>
+          </div>
+        )}
         <div className="pb-stage" style={{ transform: `translateX(${shift})` }}>
           {leaves.map((leaf, i) => {
             const isFlipped = i < flipped;
@@ -425,8 +434,9 @@ export function PassportBook({ compact = false, keyboard = true, showcase }: { c
           })}
         </div>
         {/* Click zones: left half turns back, right half turns forward. */}
-        <button type="button" className="pb-zone" style={{ left: 0 }} onClick={() => go(-1)} disabled={flipped === 0} aria-label="Previous page" />
-        <button type="button" className="pb-zone" style={{ right: 0 }} onClick={() => go(1)} disabled={flipped === n} aria-label={flipped === 0 ? "Open the passport" : "Next page"} />
+        {/* A closed book opens from anywhere on its cover (front or back). */}
+        <button type="button" className="pb-zone" style={{ left: 0 }} onClick={() => go(flipped === 0 ? 1 : -1)} aria-label={flipped === 0 ? "Open the passport" : "Previous page"} />
+        <button type="button" className="pb-zone" style={{ right: 0 }} onClick={() => go(flipped === n ? -1 : 1)} aria-label={flipped === 0 ? "Open the passport" : flipped === n ? "Open the passport from the back" : "Next page"} />
       </div>
     </div>
       <p className={`mt-2 text-center text-ink-3 ${compact ? "text-[11px]" : "text-[12px]"}`} aria-live="polite">

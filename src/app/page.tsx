@@ -1,5 +1,6 @@
 import Link from "next/link";
 import type { ReactNode } from "react";
+import { Deadline } from "@/components/landing/Deadline";
 import { HowItWorks } from "@/components/landing/HowItWorks";
 import { PassportPreview } from "@/components/landing/PassportPreview";
 import { Proof } from "@/components/landing/Proof";
@@ -38,6 +39,7 @@ export default function Home() {
           <div className="space-y-5">
             <p className="text-sm font-medium text-accent">EU battery passport · e-bikes, scooters and other LMT</p>
             <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Supplier PDFs in.<br />Battery passport out.</h1>
+            <Deadline />
             <p className="max-w-xl text-ink-2">
               From February 2027 every e-bike battery sold in the EU needs a digital passport. The data sits in supplier PDFs that brands can’t read at scale.
               Nine Nemotron agents read every page, fill the passport with the source for each value, flag supplier errors and chase what is missing.
@@ -45,9 +47,8 @@ export default function Home() {
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link
                 href="/demo"
-                className="group relative isolate inline-flex items-center gap-3 rounded-xl bg-accent px-6 py-4 text-base font-semibold text-panel shadow-lg shadow-accent/25 transition hover:-translate-y-0.5 hover:shadow-xl"
+                className="cta-pulse group relative isolate inline-flex items-center gap-3 rounded-xl bg-accent px-6 py-4 text-base font-semibold text-panel shadow-lg shadow-accent/25 transition hover:-translate-y-0.5 hover:shadow-xl"
               >
-                <span className="absolute inset-0 -z-10 animate-ping rounded-xl bg-accent/30 [animation-duration:2.4s]" aria-hidden />
                 <svg viewBox="0 0 20 20" className="size-5" fill="currentColor" aria-hidden><path d="M6 4.5v11l9-5.5z" /></svg>
                 Run the two-brand demo
                 <span className="text-sm font-normal opacity-80">~2 min</span>

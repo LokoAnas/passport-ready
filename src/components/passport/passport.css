@@ -241,6 +241,38 @@
 .pb-zone:focus-visible { outline: 2px solid var(--pb-gold); outline-offset: -4px; border-radius: 1cqw; }
 .pb-zone[disabled] { cursor: default; }
 
+/* Closed book: the cover lifts a little on hover, hinting that it opens. */
+.pb-book.is-closed:hover .pb-leaf:first-child { transform: rotateY(-16deg); }
+.pb-book.is-back:hover .pb-leaf:last-child { transform: rotateY(-164deg); }
+
+/* "Click to open" hint in the empty space beside the closed cover. */
+.pb-hint {
+  position: absolute;
+  left: 2%;
+  top: 30%;
+  width: 21%;
+  z-index: 150;
+  pointer-events: none;
+  color: var(--accent);
+  display: grid;
+  justify-items: start;
+  gap: 0.4cqw;
+  animation: pb-hint-bob 2.2s ease-in-out infinite;
+}
+.pb-hint-text {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: max(16px, 2.6cqw);
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-6deg);
+}
+.pb-hint-arrow { width: 100%; height: auto; }
+@keyframes pb-hint-bob {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(0.8cqw, 0.5cqw); }
+}
+
 .pb-shadow {
   position: absolute;
   inset: 4% 3% -3%;
@@ -252,5 +284,37 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .pb-stage, .pb-leaf, .pb-shadow { transition: none; }
+  .pb-stage, .pb-leaf, /* Closed book: the cover lifts a little on hover, hinting that it opens. */
+.pb-book.is-closed:hover .pb-leaf:first-child { transform: rotateY(-16deg); }
+.pb-book.is-back:hover .pb-leaf:last-child { transform: rotateY(-164deg); }
+
+/* "Click to open" hint in the empty space beside the closed cover. */
+.pb-hint {
+  position: absolute;
+  left: 2%;
+  top: 30%;
+  width: 21%;
+  z-index: 150;
+  pointer-events: none;
+  color: var(--accent);
+  display: grid;
+  justify-items: start;
+  gap: 0.4cqw;
+  animation: pb-hint-bob 2.2s ease-in-out infinite;
+}
+.pb-hint-text {
+  font-family: var(--font-serif), Georgia, serif;
+  font-style: italic;
+  font-size: max(16px, 2.6cqw);
+  line-height: 1;
+  white-space: nowrap;
+  transform: rotate(-6deg);
+}
+.pb-hint-arrow { width: 100%; height: auto; }
+@keyframes pb-hint-bob {
+  0%, 100% { transform: translate(0, 0); }
+  50% { transform: translate(0.8cqw, 0.5cqw); }
+}
+
+.pb-shadow { transition: none; }
 }
