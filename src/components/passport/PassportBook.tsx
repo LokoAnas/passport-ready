@@ -4,7 +4,7 @@ import { usePoll } from "../api";
 import "./passport.css";
 
 type Field = { id: string; row: number; name: string; category: string; status: string; display: string | null; provenance: string | null; owner: string | null; access: string };
-type Showcase = {
+export type Showcase = {
   passport: null | {
     id: string;
     name: string;
@@ -352,8 +352,10 @@ function buildPages(p: P): { front: ReactNode; back: ReactNode }[] {
 }
 
 // ── The book ──────────────────────────────────────────────────────────────────────
-export function PassportBook() {
-  const { data } = usePoll<Showcase>("/api/showcase", { slowMs: null });
+/** `compact`: fits any column width (small text, the hero preview). `keyboard`: ← → turn pages. */
+export function PassportBook({ compact = false, keyboard = true, showcase }: { compact?: boolean; keyboard?: boolean; showcase?: Showcase | null } = {}) {
+  const polled = usePoll<Showcase>(showcase === undefined ? "/api/showcase" : null, { slowMs: null }).data;
+  const data = showcase === undefined ? polled : showcase;
   const p = data?.passport ?? null;
   const leaves = useMemo(() => (p ? buildPages(p) : []), [p]);
   const n = leaves.length;
@@ -389,6 +391,7 @@ export function PassportBook() {
   }, [flipped, n]);
 
   useEffect(() => {
+    if (!keyboard) return;
     const onKey = (e: KeyboardEvent) => {
       if (!n || (e.target as HTMLElement)?.closest?.("input,textarea,select")) return;
       if (e.key === "ArrowRight") go(1);
@@ -396,7 +399,7 @@ export function PassportBook() {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-  }, [go, n]);
+  }, [go, n, keyboard]);
 
   if (!data) return <div className="mx-auto aspect-[1.42/1] w-full max-w-[900px] animate-pulse rounded-2xl bg-panel-2" />;
   if (!p) return null;
@@ -407,7 +410,7 @@ export function PassportBook() {
 
   return (
     <div>
-    <div className="pb-wrap" ref={wrapRef}>
+    <div className={`pb-wrap${compact ? " pb-compact" : ""}`} ref={wrapRef}>
       <div className="pb-book">
         <div className="pb-stage" style={{ transform: `translateX(${shift})` }}>
           {leaves.map((leaf, i) => {
@@ -426,7 +429,7 @@ export function PassportBook() {
         <button type="button" className="pb-zone" style={{ right: 0 }} onClick={() => go(1)} disabled={flipped === n} aria-label={flipped === 0 ? "Open the passport" : "Next page"} />
       </div>
     </div>
-      <p className="mt-2 text-center text-[12px] text-ink-3" aria-live="polite">
+      <p className={`mt-2 text-center text-ink-3 ${compact ? "text-[11px]" : "text-[12px]"}`} aria-live="polite">
         {flipped === 0 ? "Click the cover to open the passport" : flipped === n ? "Click the left side to open it again" : `Showing ${spread} · click right to turn, left to go back (← → keys work too)`}
       </p>
     </div>

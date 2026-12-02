@@ -32,7 +32,11 @@
   margin: 0 auto;
   perspective: 2600px;
   container-type: inline-size;
+  isolation: isolate; /* keep page-turn z-indexes inside the book */
 }
+
+.pb-compact .pb-book { min-width: 0; width: 100%; }
+.pb-compact { padding: 4px 0 0; }
 
 .pb-stage {
   position: absolute;

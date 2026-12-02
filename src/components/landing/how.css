@@ -1,0 +1,180 @@
+/* "How it works in a nutshell": input → three agent phases → passport, on a loop. */
+
+.hw-flow {
+  display: grid;
+  grid-template-columns: minmax(0, 0.75fr) 40px minmax(0, 1.15fr) 40px minmax(0, 1.15fr) 40px minmax(0, 1.15fr) 40px minmax(0, 0.75fr);
+  align-items: center;
+}
+
+.hw-phase {
+  position: relative;
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--panel);
+  padding: 30px 10px 10px;
+}
+.hw-phase-title {
+  position: absolute;
+  top: 9px;
+  left: 12px;
+  font-size: 10.5px;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--ink-3);
+}
+.hw-phase-body { display: grid; gap: 6px; }
+
+.hw-node {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+  width: 100%;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 11px;
+  border: 1px solid var(--line);
+  background: var(--panel-2);
+  color: var(--ink);
+  cursor: pointer;
+  transition: transform 0.35s cubic-bezier(0.22, 0.9, 0.24, 1), border-color 0.3s, background 0.3s, box-shadow 0.3s;
+}
+.hw-node:hover { border-color: var(--accent); }
+.hw-node[data-big] { flex-direction: column; text-align: center; padding: 12px 8px; border-radius: 14px; background: var(--panel); }
+.hw-node[data-big] > span:last-child { text-align: center; }
+.hw-node[data-big] > span:last-child > span { white-space: normal; overflow: visible; }
+.hw-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 30px;
+  height: 30px;
+  border-radius: 9px;
+  background: var(--panel);
+  color: var(--ink-2);
+  border: 1px solid var(--line);
+  transition: background 0.3s, color 0.3s, transform 0.4s;
+}
+.hw-node[data-big] .hw-icon { width: 38px; height: 38px; }
+.hw-icon svg { width: 62%; height: 62%; }
+
+.hw-node[data-state="done"] .hw-icon { color: var(--accent); border-color: var(--accent-soft); }
+.hw-node[data-state="active"] {
+  border-color: var(--accent);
+  background: var(--accent-soft);
+  transform: scale(1.04);
+  box-shadow: 0 6px 22px -10px var(--accent);
+}
+.hw-node[data-state="active"] .hw-icon {
+  background: var(--accent);
+  color: var(--panel);
+  border-color: var(--accent);
+  animation: hw-bob 1.3s ease-in-out infinite;
+}
+@keyframes hw-bob {
+  0%, 100% { transform: translateY(0) rotate(0); }
+  50% { transform: translateY(-2px) rotate(-4deg); }
+}
+
+/* Connectors: a dashed line that flows once data has passed through. */
+.hw-link { position: relative; height: 2px; margin: 0 4px; }
+.hw-link span {
+  position: absolute;
+  inset: 0;
+  background: repeating-linear-gradient(90deg, var(--line) 0 6px, transparent 6px 11px);
+}
+.hw-link::after {
+  content: "";
+  position: absolute;
+  right: -3px;
+  top: -4px;
+  border: 5px solid transparent;
+  border-left-color: var(--line);
+  border-right: 0;
+}
+.hw-link[data-on] span {
+  background: repeating-linear-gradient(90deg, var(--accent) 0 6px, transparent 6px 11px);
+  background-size: 22px 2px;
+  animation: hw-flow 0.6s linear infinite;
+}
+.hw-link[data-on]::after { border-left-color: var(--accent); }
+@keyframes hw-flow { to { background-position: 22px 0; } }
+
+.hw-end { display: grid; gap: 8px; justify-items: stretch; }
+.hw-docs { display: flex; flex-wrap: wrap; justify-content: center; gap: 4px; }
+.hw-docs span {
+  font-size: 10.5px;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  padding: 1px 6px;
+  color: var(--ink-3);
+  background: var(--panel);
+}
+
+.hw-qr {
+  justify-self: center;
+  display: grid;
+  grid-template-columns: repeat(5, 9px);
+  gap: 2px;
+  padding: 6px;
+  border-radius: 8px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  transition: transform 0.4s;
+}
+.hw-qr span { width: 9px; height: 9px; border-radius: 2px; background: var(--ink); transition: background 0.3s; }
+.hw-qr[data-on] { transform: scale(1.12); }
+.hw-qr[data-on] span { background: var(--accent); }
+
+.hw-loops {
+  display: grid;
+  gap: 2px;
+  margin-top: 8px;
+  font-size: 11px;
+  color: var(--accent);
+}
+
+.hw-caption {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-top: 18px;
+  padding: 12px 14px;
+  border-radius: 14px;
+  border: 1px solid var(--line);
+  background: var(--panel);
+  min-height: 72px;
+}
+.hw-caption-icon {
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+  width: 40px;
+  height: 40px;
+  border-radius: 12px;
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.hw-caption-icon svg { width: 60%; height: 60%; }
+
+/* Tablet and phone: flow runs top to bottom. */
+@media (max-width: 1023px) {
+  .hw-flow { grid-template-columns: minmax(0, 1fr); }
+  .hw-link { width: 2px; height: 26px; margin: 4px auto; }
+  .hw-link span { background: repeating-linear-gradient(180deg, var(--line) 0 6px, transparent 6px 11px); }
+  .hw-link[data-on] span {
+    background: repeating-linear-gradient(180deg, var(--accent) 0 6px, transparent 6px 11px);
+    background-size: 2px 22px;
+    animation-name: hw-flow-down;
+  }
+  .hw-link::after { right: -4px; top: auto; bottom: -3px; border: 5px solid transparent; border-top-color: var(--line); border-bottom: 0; }
+  .hw-link[data-on]::after { border-left-color: transparent; border-top-color: var(--accent); }
+  .hw-phase-body { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .hw-end { grid-template-columns: minmax(0, 1fr) auto; align-items: center; }
+  .hw-caption { position: sticky; bottom: 12px; z-index: 5; box-shadow: 0 10px 30px -12px rgba(0, 0, 0, 0.45); }
+}
+@keyframes hw-flow-down { to { background-position: 0 22px; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .hw-node, .hw-icon, .hw-qr { transition: none; animation: none !important; }
+  .hw-link[data-on] span { animation: none; }
+}
