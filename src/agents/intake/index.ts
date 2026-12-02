@@ -10,7 +10,12 @@ import { extractCompanies, extractModelCodes, extractVoltage, looksCellLevel } f
 import type { DocType, IntakeSummary } from "@/domain/types";
 import { INTAKE_SYSTEM, intakeUser } from "./prompt";
 
-const Input = z.object({ fileName: z.string(), pages: z.array(PageInputSchema).min(1) });
+const Input = z.object({
+  fileName: z.string(),
+  pages: z.array(PageInputSchema).min(1),
+  /** Page 1 as an image: used when the document has no usable text layer (scans). */
+  firstPageImage: z.string().nullable().optional(),
+});
 
 const LlmOut = z.object({
   docType: z.enum(["sds", "un38_3", "doc", "cell_datasheet", "pack_spec", "invoice", "packing_list", "supplier_reply", "manual", "unknown"]),
@@ -90,9 +95,19 @@ export const intakeAgent = defineAgent({
   description: "Classify a document and extract its identity (type, languages, supplier, model codes, cell vs pack).",
   input: Input,
   output: IntakeSummarySchema,
-  async run({ fileName, pages }, ctx) {
+  async run({ fileName, pages, firstPageImage }, ctx) {
     const h = heuristicIntake(fileName, pages);
-    const llm = await ctx.llm({ role: "fast", system: INTAKE_SYSTEM, user: intakeUser(fileName, pages), schema: LlmOut, schemaName: "intake", maxTokens: 2048 });
+    // Scans: no text to classify from, so the vision model looks at page 1 instead.
+    const scanned = pages.slice(0, 2).reduce((n, p) => n + p.text.trim().length, 0) < 80 && !!firstPageImage;
+    const user = intakeUser(fileName, pages);
+    const llm = await ctx.llm({
+      role: scanned ? "vision" : "fast",
+      system: INTAKE_SYSTEM,
+      user: scanned ? [{ type: "text", text: `${user}\n\nThe document is scanned: classify it from the image of page 1.` }, { type: "image", mime: "image/png", base64: firstPageImage! }] : user,
+      schema: LlmOut,
+      schemaName: "intake",
+      maxTokens: 2048,
+    });
     if (!llm) return h;
 
     const l = llm.data;
@@ -103,7 +118,8 @@ export const intakeAgent = defineAgent({
     const clean = (xs: string[]) => [...new Set(xs.map((x) => x.trim()).filter((x) => x.length >= 3 && /\d/.test(x)))];
     // Only keep LLM codes that literally occur in the text (no invented codes).
     const text = pages.map((p) => p.text).join("\n").replace(/\s+/g, "");
-    const present = (c: string) => text.includes(c.replace(/\s+/g, ""));
+    // Scans have no text to check codes against: keep them, but the document goes to review.
+    const present = (c: string) => scanned || text.includes(c.replace(/\s+/g, ""));
     return {
       docType,
       docTypeConfidence: Number(conf.toFixed(2)),
@@ -114,8 +130,8 @@ export const intakeAgent = defineAgent({
       modelCodes: clean([...l.modelCodes.filter(present), ...h.modelCodes]).slice(0, 10),
       articleNumbers: clean([...l.articleNumbers.filter(present), ...h.articleNumbers]).slice(0, 10),
       scope: l.scope !== "unknown" ? l.scope : h.scope,
-      needsReview: !agree && conf < 0.75,
-      reasons: [l.reason, ...h.reasons],
+      needsReview: (!agree && conf < 0.75) || scanned,
+      reasons: [l.reason, ...(scanned ? ["classified from the page image (scan)"] : []), ...h.reasons],
       mode: "merged",
     };
   },

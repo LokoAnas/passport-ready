@@ -64,7 +64,7 @@ export async function modelView(id: string) {
     supplierModel,
     documents: docIndex.map((d) => ({ id: d.id, title: d.title, tier: d.tier, role: d.role, status: d.status, error: d.error, docType: d.doc_type, docTypeLabel: d.doc_type ? DOC_TYPE_LABEL[d.doc_type] : null, sourceUrl: d.source_url, pageCount: d.page_count, intake: d.intake })),
     fields,
-    facts: facts.map((f) => ({ id: f.id, documentId: f.document_id, page: f.page_no, fieldId: f.field_id, display: f.display, quote: f.quote, quoteVerified: f.quote_verified, scope: f.scope, confidence: f.confidence, extractor: f.extractor })),
+    facts: facts.map((f) => ({ id: f.id, documentId: f.document_id, page: f.page_no, fieldId: f.field_id, display: f.display, quote: f.quote, quoteVerified: f.quote_verified, scope: f.scope, confidence: f.confidence, extractor: f.extractor, evidence: f.evidence ?? "text", bbox: f.bbox ?? null, bboxSource: f.bbox_source ?? null })),
     flags,
     requests,
     batteries: { count: batteries.length, sample: batteries.slice(0, 60) },

@@ -15,8 +15,9 @@ import { LMT_FIELDS } from "@/domain/fields/lmt-v4";
 import { supplierKey } from "@/domain/identity";
 import { DOC_TYPE_LABEL, type DocType, type FactRow } from "@/domain/types";
 import { env, PROVIDER_ORDER, providerKey } from "@/lib/env";
-import { modelsFor, PROVIDER_LABEL, withLlm, type LlmCallInfo } from "@/lib/llm/models";
+import { modelsFor, PROVIDER_LABEL, superVl, withLlm, type LlmCallInfo, type ModelRole } from "@/lib/llm/models";
 import { renderPdf } from "@/lib/pdf/render";
+import type { PageKind, PageLine } from "@/lib/pdf/layout";
 import { scoreLabels, type FactLike, type LabelFile } from "./match";
 import type { AgentResult, BenchmarkResults, ContenderId, ContenderResult, Suite } from "./types";
 
@@ -24,13 +25,19 @@ const SUITES: Record<Suite, string[]> = {
   quick: ["prophete-greenway-sds", "prophete-doc-576"],
   full: ["prophete-greenway-sds", "prophete-doc-576", "pentagon-sds", "segway-max-g2-un383", "samsung-50e-datasheet", "lepont-un383"],
 };
+/** The same labelled documents with the text layer removed: only the page image can be read. */
+const SCAN_SUITES: Record<Suite, string[]> = {
+  quick: ["prophete-doc-576"],
+  full: ["prophete-doc-576", "lepont-un383", "segway-max-g2-un383"],
+};
 
 interface Doc {
   id: string;
   title: string;
   docType: DocType;
   labels: LabelFile;
-  pages: { page: number; text: string; png: string | null }[];
+  scan: boolean;
+  pages: { page: number; text: string; png: string | null; layout: { kind: PageKind; lines: PageLine[] } }[];
 }
 
 // ── Inputs (loaded and rendered once, shared by every contender) ──────────────────
@@ -43,9 +50,13 @@ async function loadDocs(ids: string[]): Promise<Doc[]> {
       const labels = JSON.parse(await fs.readFile(path.join(root, "data", "labels", `${id}.json`), "utf8")) as LabelFile;
       const bytes = await fs.readFile(path.join(root, "data", "public", `${id}.pdf`)).then((b) => new Uint8Array(b));
       const r = await renderPdf(bytes, { dpi: 110, maxPages: 14, images: true });
-      return { id, title: m.title, docType: m.docType, labels, pages: r.pages.map((p) => ({ page: p.page_no, text: p.text, png: p.png ? Buffer.from(p.png).toString("base64") : null })) };
+      return { id, title: m.title, docType: m.docType, labels, scan: false, pages: r.pages.map((p) => ({ page: p.page_no, text: p.text, png: p.png ? Buffer.from(p.png).toString("base64") : null, layout: { kind: p.layout.kind, lines: p.layout.lines } })) };
     }),
   );
+}
+
+function asScan(d: Doc): Doc {
+  return { ...d, id: `${d.id}@scan`, title: `${d.title} (scan)`, scan: true, pages: d.pages.map((p) => ({ ...p, text: "", layout: { kind: "scan" as const, lines: [] } })) };
 }
 
 // Validator task: a passport built by code from the Greenway SDS + DoC, with two planted errors
@@ -122,7 +133,7 @@ async function runContender(id: ContenderId, docs: Doc[], vcase: Awaited<ReturnT
     if (c.model) t.models.add(c.model);
     tap.set(c.agent, t);
   };
-  const ctx = id === "rules" ? { disabled: true, onCall } : { provider: id, noCache: true, onCall };
+  const ctx = id === "rules" ? { disabled: true, onCall } : id === "nebius_vl" ? { provider: "nebius" as const, models: superVl(), noCache: true, onCall } : { provider: id, noCache: true, onCall };
   const secs = (t0: number) => (Date.now() - t0) / 1000;
 
   return withLlm(ctx, async () => {
@@ -133,29 +144,56 @@ async function runContender(id: ContenderId, docs: Doc[], vcase: Awaited<ReturnT
     let intakeSec = 0;
     let readerSec = 0;
     let dropped = 0;
-    const perDoc: { found: number; labels: number; page: number; scopeErrors: number }[] = [];
+    type DocScore = { scan: boolean; found: number; labels: number; page: number; scopeErrors: number; located: number; exact: number };
+    const perDoc: DocScore[] = [];
+    let scanReaderSec = 0;
+    const readerTap0 = { ...(tap.get("reader") ?? { costUsd: 0, calls: 0, failures: 0, tokensIn: 0, tokensOut: 0 }) };
+    let readerTapNative = readerTap0;
     for (const d of docs) {
+      if (d.scan && readerTapNative === readerTap0) readerTapNative = { ...(tap.get("reader") ?? readerTap0) };
       progress(`reading ${d.id}`);
       const t0 = Date.now();
-      const intake = await intakeAgent.invoke({ fileName: `${d.id}.pdf`, pages: d.pages.slice(0, 3).map((p) => ({ page: p.page, text: p.text })) });
+      const intake = await intakeAgent.invoke({ fileName: `${d.id.replace("@scan", "")}.pdf`, pages: d.pages.slice(0, 3).map((p) => ({ page: p.page, text: p.text })), firstPageImage: id === "rules" ? null : d.pages[0]?.png });
       intakeSec += secs(t0);
       if (intake.output.docType === d.docType) intakeOk++;
       const t1 = Date.now();
       const lim = pLimit(4);
       const docScope = d.docType === "cell_datasheet" ? "cell" : "pack";
-      const pages = await Promise.all(d.pages.map((p) => lim(() => readerAgent.invoke({ docType: d.docType, page: p.page, pageCount: d.pages.length, text: p.text, imagePngBase64: id === "rules" ? null : p.png, docScope }))));
-      readerSec += secs(t1);
-      const facts: FactLike[] = pages.flatMap((r, pi) => r.output.facts.map((f, fi) => ({ id: `${pi}-${fi}`, field_id: f.fieldId, value: f.value, page_no: f.page, scope: f.scope })));
+      const pages = await Promise.all(d.pages.map((p) => lim(() => readerAgent.invoke({ docType: d.docType, page: p.page, pageCount: d.pages.length, text: p.text, imagePngBase64: id === "rules" ? null : p.png, docScope, layout: p.layout }))));
+      if (d.scan) scanReaderSec += secs(t1);
+      else readerSec += secs(t1);
+      const all = pages.flatMap((r, pi) => r.output.facts.map((f, fi) => ({ id: `${pi}-${fi}`, field_id: f.fieldId, value: f.value, page_no: f.page, scope: f.scope, bboxSource: f.bboxSource })));
       dropped += pages.reduce((s, r) => s + r.output.dropped.length, 0);
-      const sc = scoreLabels(d.labels.labels, facts);
-      perDoc.push(sc);
+      const sc = scoreLabels(d.labels.labels, all as FactLike[]);
+      const matched = all.filter((f) => sc.matchedIds.includes(f.id));
+      perDoc.push({ scan: d.scan, found: sc.found, labels: sc.labels, page: sc.page, scopeErrors: sc.scopeErrors, located: matched.filter((f) => f.bboxSource).length, exact: matched.filter((f) => f.bboxSource === "text_layer").length });
     }
-    const found = perDoc.reduce((s, x) => s + x.found, 0);
-    const labels = perDoc.reduce((s, x) => s + x.labels, 0);
-    const onPage = perDoc.reduce((s, x) => s + x.page, 0);
-    const scopeErrors = perDoc.reduce((s, x) => s + x.scopeErrors, 0);
-    agents.push(agentResult(tap, "intake", "Intake", `classify ${docs.length} documents`, intakeOk / docs.length, `${intakeOk}/${docs.length} document types correct`, intakeSec));
-    agents.push(agentResult(tap, "reader", "Reader", `read ${docs.reduce((s, d) => s + d.pages.length, 0)} pages against ${labels} hand labels`, labels ? found / labels : 0, `${found}/${labels} values · ${found ? Math.round((onPage / found) * 100) : 0}% on the right page · ${scopeErrors} cell/pack errors · ${dropped} unverified quotes dropped`, readerSec));
+    const sum = (rows: DocScore[], k: keyof Omit<DocScore, "scan">) => rows.reduce((s, x) => s + x[k], 0);
+    const nat = perDoc.filter((x) => !x.scan);
+    const scn = perDoc.filter((x) => x.scan);
+    const found = sum(nat, "found");
+    const labels = sum(nat, "labels");
+    const onPage = sum(nat, "page");
+    const scopeErrors = sum(nat, "scopeErrors");
+    const located = sum(perDoc, "located");
+    const exact = sum(perDoc, "exact");
+    const foundAll = sum(perDoc, "found");
+    const nativeDocs = docs.filter((d) => !d.scan);
+    const scanDocs = docs.filter((d) => d.scan);
+    agents.push(agentResult(tap, "intake", "Intake", `classify ${docs.length} documents (${scanDocs.length} scanned)`, intakeOk / docs.length, `${intakeOk}/${docs.length} document types correct`, intakeSec));
+    // Split the Reader's spend between text documents and scans.
+    const rt = tap.get("reader");
+    const scanCost = rt ? rt.costUsd - readerTapNative.costUsd : 0;
+    const scanCalls = rt ? rt.calls - readerTapNative.calls : 0;
+    const readerRow = agentResult(tap, "reader", "Reader", `read ${nativeDocs.reduce((s, d) => s + d.pages.length, 0)} pages against ${labels} hand labels`, labels ? found / labels : 0, `${found}/${labels} values · ${found ? Math.round((onPage / found) * 100) : 0}% on the right page · ${scopeErrors} cell/pack errors · ${foundAll ? Math.round((located / foundAll) * 100) : 0}% located (${exact} exact) · ${dropped} unverified quotes dropped`, readerSec);
+    readerRow.costUsd -= scanCost;
+    readerRow.calls -= scanCalls;
+    agents.push(readerRow);
+    if (scanDocs.length) {
+      const sf = sum(scn, "found");
+      const sl = sum(scn, "labels");
+      agents.push({ ...agentResult(tap, "reader_scan", "Reader · scanned pages", `same ${scanDocs.length} documents with the text layer removed (${scanDocs.reduce((s, d) => s + d.pages.length, 0)} pages, image only)`, sl ? sf / sl : 0, id === "rules" ? "rules read text only: nothing to read" : `${sf}/${sl} values read from the page image · ${sum(scn, "located")} located`, scanReaderSec), costUsd: scanCost, calls: scanCalls, models: rt ? [...rt.models] : [] });
+    }
 
     // Validator judge: planted errors.
     progress("validating");
@@ -189,23 +227,25 @@ async function runContender(id: ContenderId, docs: Doc[], vcase: Awaited<ReturnT
     const scored = agents.filter((a) => a.score !== null);
     const totalCost = agents.reduce((s, a) => s + a.costUsd, 0);
     const totalSeconds = agents.reduce((s, a) => s + a.seconds, 0);
-    const ir = agents.slice(0, 2);
+    const ir = agents.filter((a) => a.agent === "intake" || a.agent === "reader");
     const perDocCost = ir.reduce((s, a) => s + a.costUsd, 0) / docs.length;
     const perDocSec = ir.reduce((s, a) => s + a.seconds, 0) / docs.length;
-    const rest = agents.slice(2);
+    const rest = agents.filter((a) => !["intake", "reader", "reader_scan"].includes(a.agent));
     const restCost = rest.reduce((s, a) => s + (a.agent === "curator" ? a.costUsd / GRAPH.cases.length : a.costUsd), 0);
     const restSec = rest.reduce((s, a) => s + (a.agent === "curator" ? a.seconds / GRAPH.cases.length : a.seconds), 0);
     progress("done");
     return {
       id,
-      label: id === "rules" ? "Rules only" : PROVIDER_LABEL[id],
-      models: id === "rules" ? null : modelsFor(id),
+      label: contenderLabel(id),
+      models: contenderModels(id),
       agents,
       overall: {
         extraction: labels ? found / labels : 0,
         found,
         labels,
         pageAccuracy: found ? onPage / found : 0,
+        scanExtraction: scanDocs.length ? sum(scn, "found") / Math.max(sum(scn, "labels"), 1) : undefined,
+        located: foundAll ? located / foundAll : 0,
         agentScore: scored.reduce((s, a) => s + (a.score ?? 0), 0) / Math.max(scored.length, 1),
         costPerPassport: perDocCost * 3 + restCost,
         secondsPerPassport: perDocSec * 3 + restSec,
@@ -221,19 +261,35 @@ async function runContender(id: ContenderId, docs: Doc[], vcase: Awaited<ReturnT
 // ── Entry point ─────────────────────────────────────────────────────────────────────
 export function benchmarkContenders(): { id: ContenderId; available: boolean }[] {
   const e = env();
-  return [{ id: "rules" as const, available: true }, ...PROVIDER_ORDER.map((p) => ({ id: p, available: !!providerKey(e, p) }))];
+  const list: { id: ContenderId; available: boolean }[] = [{ id: "rules", available: true }];
+  for (const p of PROVIDER_ORDER) {
+    list.push({ id: p, available: !!providerKey(e, p) });
+    if (p === "nebius") list.push({ id: "nebius_vl", available: !!providerKey(e, p) });
+  }
+  return list;
 }
+
+export function contenderLabel(id: ContenderId): string {
+  return id === "rules" ? "Rules only" : id === "nebius_vl" ? "Nemotron Super VL" : PROVIDER_LABEL[id];
+}
+
+export function contenderModels(id: ContenderId): Partial<Record<ModelRole, string>> | null {
+  return id === "rules" ? null : id === "nebius_vl" ? superVl() : modelsFor(id);
+}
+
+export const KEY_FOR: Record<Exclude<ContenderId, "rules">, string> = { nebius: "NEBIUS_API_KEY", nebius_vl: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };
 
 export async function runBenchmark(suite: Suite, onProgress: (p: Record<string, string>) => void = () => {}): Promise<BenchmarkResults> {
   const startedAt = new Date().toISOString();
-  const docs = await loadDocs(SUITES[suite]);
+  const native = await loadDocs(SUITES[suite]);
+  const docs = [...native, ...native.filter((d) => SCAN_SUITES[suite].includes(d.id)).map(asScan)];
   const vcase = await validatorCase(docs);
   const progress: Record<string, string> = {};
   const contenders = benchmarkContenders();
   const results = await Promise.all(
     contenders.map(async ({ id, available }): Promise<ContenderResult> => {
-      const label = id === "rules" ? "Rules only" : PROVIDER_LABEL[id];
-      if (!available) return { id, label, unavailable: `add ${{ nebius: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" }[id as Exclude<ContenderId, "rules">]}`, models: modelsFor(id as Exclude<ContenderId, "rules">), agents: [], overall: null };
+      const label = contenderLabel(id);
+      if (!available) return { id, label, unavailable: `add ${KEY_FOR[id as Exclude<ContenderId, "rules">]}`, models: contenderModels(id), agents: [], overall: null };
       try {
         return await runContender(id, docs, vcase, (step) => {
           progress[id] = step;
@@ -242,9 +298,9 @@ export async function runBenchmark(suite: Suite, onProgress: (p: Record<string, 
       } catch (e) {
         progress[id] = "error";
         onProgress({ ...progress });
-        return { id, label, error: (e as Error).message.slice(0, 300), models: id === "rules" ? null : modelsFor(id), agents: [], overall: null };
+        return { id, label, error: (e as Error).message.slice(0, 300), models: contenderModels(id), agents: [], overall: null };
       }
     }),
   );
-  return { suite, docs: docs.map((d) => d.id), labels: docs.reduce((s, d) => s + d.labels.labels.length, 0), contenders: results, startedAt, finishedAt: new Date().toISOString() };
+  return { suite, docs: docs.map((d) => d.id), labels: native.reduce((s, d) => s + d.labels.labels.length, 0), contenders: results, startedAt, finishedAt: new Date().toISOString() };
 }

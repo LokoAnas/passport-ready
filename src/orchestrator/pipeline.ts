@@ -59,7 +59,9 @@ const toB64 = (u: Uint8Array) => Buffer.from(u).toString("base64");
 export async function processDocument(docId: string, runId: string, opts: { force?: boolean; asReply?: boolean } = {}): Promise<DocumentRow> {
   let doc = (await repo.documentById(docId))!;
   // Read once, reuse for every customer — unless it was read by heuristics only and a model is now available.
-  const upgrade = doc.status === "read" && doc.intake?.mode === "heuristic" && llmAvailable();
+  const oldPages = doc.status === "read" ? await repo.pagesFor(doc.id) : [];
+  const preLayout = oldPages.length > 0 && !oldPages[0].kind && !doc.storage_path.endsWith(".txt"); // read before page analysis existed
+  const upgrade = doc.status === "read" && ((doc.intake?.mode === "heuristic" && llmAvailable()) || preLayout);
   if (doc.status === "read" && !opts.force && !upgrade) {
     await skip(runId, "reader", `Read ${doc.title}`, "already read once (cached for every customer)");
     return doc;
@@ -67,12 +69,12 @@ export async function processDocument(docId: string, runId: string, opts: { forc
   try {
     // Render
     let pages = await repo.pagesFor(doc.id);
-    if (!pages.length || opts.force) {
+    if (!pages.length || opts.force || preLayout) {
       pages = await step(runId, "render", `Render ${doc.title}`, async () => {
         const bytes = await store().getFile(doc.storage_path);
         if (!bytes) throw new Error("file missing from storage");
         if (doc.storage_path.endsWith(".txt")) {
-          await repo.savePages(doc.id, [{ page_no: 1, text: Buffer.from(bytes).toString("utf8"), image_path: null, char_count: bytes.length }]);
+          await repo.savePages(doc.id, [{ page_no: 1, text: Buffer.from(bytes).toString("utf8"), image_path: null, char_count: bytes.length, kind: "text", layout: null, transcript: null }]);
           await repo.updateDocument(doc.id, { page_count: 1, status: "rendered" });
         } else {
           const r = await renderPdf(bytes);
@@ -83,18 +85,24 @@ export async function processDocument(docId: string, runId: string, opts: { forc
               image_path = `pages/${doc.id}/${p.page_no}.png`;
               await store().putFile(image_path, p.png, "image/png");
             }
-            rows.push({ page_no: p.page_no, text: p.text, image_path, char_count: p.text.length });
+            const { kind, lines, images, imageCoverage, garbledRatio } = p.layout;
+            rows.push({ page_no: p.page_no, text: p.text, image_path, char_count: p.text.length, kind, layout: { lines, images, imageCoverage, garbledRatio }, transcript: null });
           }
           await repo.savePages(doc.id, rows);
           await repo.updateDocument(doc.id, { page_count: r.pageCount, status: "rendered" });
         }
         return repo.pagesFor(doc.id);
-      }, (p) => `${p.length} page(s), ${p.reduce((s, x) => s + x.char_count, 0)} chars of text`);
+      }, (p) => {
+      const kinds = Object.entries(p.reduce<Record<string, number>>((a, x) => ((a[x.kind ?? "text"] = (a[x.kind ?? "text"] ?? 0) + 1), a), {})).map(([k, v]) => `${v} ${k}`).join(", ");
+      return `${p.length} page(s): ${kinds}`;
+    });
     }
 
     // Intake
     const intake = await step(runId, "intake", `Classify ${doc.title}`, async () => {
-      const r = await intakeAgent.invoke({ fileName: doc.file_name, pages: pages.map((p) => ({ page: p.page_no, text: p.text })) }, { runId });
+      const thin = pages.slice(0, 2).reduce((n, p) => n + p.text.trim().length, 0) < 80;
+      const img1 = thin && pages[0]?.image_path ? await store().getFile(pages[0].image_path) : null;
+      const r = await intakeAgent.invoke({ fileName: doc.file_name, pages: pages.map((p) => ({ page: p.page_no, text: p.text })), firstPageImage: img1 ? toB64(img1) : null }, { runId });
       return { ...r.output, mode: r.mode === "llm" ? "llm" : r.output.mode } as IntakeSummary;
     }, (i) => `${i.docType} (${Math.round(i.docTypeConfidence * 100)}%), ${i.languages.join("/")}, ${i.manufacturerName ?? "supplier ?"}${i.modelCodes.length ? `, ${i.modelCodes.join(", ")}` : ""}`);
     const isText = doc.storage_path.endsWith(".txt");
@@ -109,7 +117,8 @@ export async function processDocument(docId: string, runId: string, opts: { forc
         pages.map((p) =>
           limit(async () => {
             const img = p.image_path ? await store().getFile(p.image_path) : null;
-            const r = await readerAgent.invoke({ docType, page: p.page_no, pageCount: pages.length, text: p.text, imagePngBase64: img ? toB64(img) : null, docScope }, { runId });
+            const r = await readerAgent.invoke({ docType, page: p.page_no, pageCount: pages.length, text: p.text, imagePngBase64: img ? toB64(img) : null, docScope, layout: p.kind ? { kind: p.kind, lines: p.layout?.lines ?? [] } : undefined, transcript: p.transcript ?? null }, { runId });
+            if (r.output.transcript && r.output.transcript !== p.transcript) await repo.setPageTranscript(p.id, r.output.transcript).catch(() => undefined);
             return r.output.facts;
           }),
         ),
@@ -118,7 +127,7 @@ export async function processDocument(docId: string, runId: string, opts: { forc
       const isReply = docType === "supplier_reply";
       const rows = await repo.replaceFacts(
         doc.id,
-        all.map((f) => ({ page_no: f.page, field_id: f.fieldId, value: f.value, display: f.display, unit: f.unit, raw: f.raw, quote: f.quote, quote_verified: f.quoteVerified, scope: f.scope, confidence: f.confidence, extractor: isReply ? "supplier_reply" : f.extractor, agent_run_id: null })),
+        all.map((f) => ({ page_no: f.page, field_id: f.fieldId, value: f.value, display: f.display, unit: f.unit, raw: f.raw, quote: f.quote, quote_verified: f.quoteVerified, scope: f.scope, confidence: f.confidence, extractor: isReply ? "supplier_reply" : f.extractor, evidence: f.evidence, bbox: f.bbox, bbox_source: f.bboxSource, agent_run_id: null })),
       );
       return rows;
     }, (rows) => `${rows.filter((f) => getField(f.field_id)).length} passport facts + ${rows.filter((f) => !getField(f.field_id)).length} evidence facts`);

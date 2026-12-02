@@ -11,10 +11,10 @@ import { MemoryStore } from "@/lib/store/memory";
 import { chatJson } from "@/lib/llm/client";
 import { readerAgent } from "./reader";
 import { intakeAgent } from "./intake";
-import { chaseWriterAgent } from "./chase";
+import { chaseWriterAgent, mentionsDate } from "./chase";
 import { curatorAgent } from "./curator";
 import { resolverAgent } from "./resolver";
-import { activeProvider, modelFor, withLlm } from "@/lib/llm/models";
+import { activeProvider, modelFor, superVl, withLlm } from "@/lib/llm/models";
 
 type Reply = { status?: number; message?: string; content?: string };
 const g = globalThis as unknown as { __passreadyClient?: unknown; __passreadyOpenAI?: unknown; __passreadyAnthropic?: unknown; __passreadyJsonMode?: Map<string, string> };
@@ -158,6 +158,14 @@ describe("agents", () => {
     expect(trap.output).toMatchObject({ supplierModelId: null, matchType: "none" });
   });
 
+  it("Chase Writer accepts the exact deadline in local formats only", () => {
+    expect(mentionsDate("Please reply by 15 January 2027.", "2027-01-15")).toBe(true);
+    expect(mentionsDate("请于2027年1月15日前回复", "2027-01-15")).toBe(true);
+    expect(mentionsDate("请于 2027 年 1 月 15 日前回复", "2027-01-15")).toBe(true);
+    expect(mentionsDate("bis zum 15. Januar 2027", "2027-01-15")).toBe(true);
+    expect(mentionsDate("Please reply by 16 January 2027.", "2027-01-15")).toBe(false);
+  });
+
   it("Curator never publishes private documents", async () => {
     const r = await curatorAgent.invoke({ op: "publish", document: { id: "d", tier: "private", sourceUrl: "https://x.example/a.pdf", docType: "sds", title: "t" }, supplierName: "Greenway", modelKey: "ZZ1", facts: [], suppliers: [] });
     expect(r.output).toMatchObject({ admitted: false });
@@ -270,3 +278,57 @@ describe("providers", () => {
 });
 
 const page0 = "Product: Li-ion battery pack\nRated: 36V 16Ah 576Wh";
+
+describe("Reader by page kind", () => {
+  const img = "iVBORw0KGgo=";
+  it("scan: transcribes first, keeps quotes found in the transcript, drops invented ones", async () => {
+    fakeClient([
+      { content: JSON.stringify({ text: "Nennspannung: 36 V\nKapazität: 16,0 Ah", visual: [{ type: "symbol", description: "crossed-out wheeled bin", text: null, box: [0.8, 0.9, 0.9, 0.98] }] }) },
+      {
+        content: JSON.stringify({
+          facts: [
+            { fieldId: "rated_capacity", value: "16,0 Ah", unit: "Ah", quote: "Kapazität: 16,0 Ah", scope: "pack", box: [0.1, 0.2, 0.4, 0.24] },
+            { fieldId: "battery_mass", value: "3,2 kg", unit: "kg", quote: "Gewicht: 3,2 kg", scope: "pack" },
+            { fieldId: "separate_collection_symbol", value: "Crossed-out wheeled bin", quote: "[crossed-out wheeled bin]" },
+          ],
+          composition: [],
+        }),
+      },
+    ]);
+    const r = await readerAgent.invoke({ docType: "sds", page: 1, pageCount: 1, text: "", imagePngBase64: img, docScope: "pack", layout: { kind: "scan", lines: [] } });
+    expect(r.output.kind).toBe("scan");
+    expect(r.output.transcript).toContain("16,0 Ah");
+    const cap = r.output.facts.find((f) => f.fieldId === "rated_capacity")!;
+    expect(cap).toMatchObject({ value: 16, evidence: "image", quoteVerified: true, bboxSource: "model" });
+    expect(r.output.facts.some((f) => f.fieldId === "battery_mass")).toBe(false);
+    expect(r.output.facts.find((f) => f.fieldId === "separate_collection_symbol")).toMatchObject({ evidence: "image" });
+    expect(r.output.dropped.join(" ")).toMatch(/quote not found/);
+  });
+
+  it("text page: no transcription call, exact location from the text layer", async () => {
+    fakeClient([{ content: JSON.stringify({ facts: [{ fieldId: "battery_mass", value: "3,2 kg", unit: "kg", quote: "Weight: 3,2 kg", scope: "pack", box: [0.5, 0.5, 0.6, 0.55] }], composition: [] }) }]);
+    const text = "Product: Li-ion battery pack\nWeight: 3,2 kg";
+    const lines = [
+      { t: "Product: Li-ion battery pack", b: [0.1, 0.1, 0.5, 0.12] as [number, number, number, number] },
+      { t: "Weight: 3,2 kg", b: [0.1, 0.13, 0.3, 0.15] as [number, number, number, number] },
+    ];
+    const r = await readerAgent.invoke({ docType: "sds", page: 1, pageCount: 1, text, imagePngBase64: img, docScope: "pack", layout: { kind: "text", lines } });
+    expect(calls).toHaveLength(1);
+    expect(r.output.facts.find((f) => f.fieldId === "battery_mass")).toMatchObject({ evidence: "text", bbox: [0.1, 0.13, 0.3, 0.15], bboxSource: "text_layer" });
+  });
+
+  it("an unconfirmed symbol quote is dropped", async () => {
+    fakeClient([
+      { content: JSON.stringify({ text: "Battery pack 36 V", visual: [] }) },
+      { content: JSON.stringify({ facts: [{ fieldId: "separate_collection_symbol", value: "bin", quote: "[crossed-out wheeled bin]" }], composition: [] }) },
+    ]);
+    const r = await readerAgent.invoke({ docType: "sds", page: 1, pageCount: 1, text: "", imagePngBase64: img, docScope: "pack", layout: { kind: "scan", lines: [] } });
+    expect(r.output.facts.some((f) => f.fieldId === "separate_collection_symbol")).toBe(false);
+  });
+
+  it("Super VL profile puts every role on the vision model", async () => {
+    const m = superVl();
+    expect(new Set([m.fast, m.vision, m.judge])).toEqual(new Set(["nvidia/Nemotron-3.5-Super-VL"]));
+    expect(await withLlm({ provider: "nebius", models: m }, async () => modelFor("judge"))).toBe("nvidia/Nemotron-3.5-Super-VL");
+  });
+});

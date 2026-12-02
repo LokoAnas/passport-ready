@@ -139,6 +139,9 @@ export interface PageRow {
   text: string;
   image_path: string | null;
   char_count: number;
+  kind?: "text" | "mixed" | "scan" | "garbled" | "blank" | null;
+  layout?: { lines: { t: string; b: [number, number, number, number] }[]; images: [number, number, number, number][]; imageCoverage: number; garbledRatio: number } | null;
+  transcript?: string | null; // vision transcription of non-text pages (cached)
 }
 
 export interface FactRow {
@@ -155,6 +158,9 @@ export interface FactRow {
   scope: Scope;
   confidence: number; // 0..1
   extractor: "llm" | "heuristic" | "both" | "supplier_reply" | "manual";
+  evidence?: "text" | "image";
+  bbox?: [number, number, number, number] | null;
+  bbox_source?: "text_layer" | "model" | null;
   agent_run_id: string | null;
   created_at: string;
 }

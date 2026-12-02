@@ -91,6 +91,7 @@ export async function savePages(documentId: string, pages: Omit<PageRow, "id" | 
   await db().remove("pages", { document_id: documentId });
   if (pages.length) await db().insert<PageRow>("pages", pages.map((p) => ({ ...p, document_id: documentId })));
 }
+export const setPageTranscript = (pageId: string, transcript: string) => db().update<PageRow>("pages", { id: pageId }, { transcript });
 export const pagesFor = (documentId: string) => db().select<PageRow>("pages", { document_id: documentId }, { orderBy: { column: "page_no" } });
 
 export async function replaceFacts(documentId: string, facts: Omit<FactRow, "id" | "created_at" | "document_id">[]): Promise<FactRow[]> {

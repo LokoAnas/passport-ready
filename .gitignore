@@ -46,3 +46,6 @@ next-env.d.ts
 /data/public/*.pdf
 /data/pages/
 /supabase/.temp/
+
+# local test documents (third-party PDFs, reference material)
+/test_docs/

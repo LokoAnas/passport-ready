@@ -13,7 +13,8 @@ type Configured = {
 };
 type Data = { runs: BenchmarkRunRow[]; contenders: Configured[]; canRun: boolean };
 
-const COLOR: Record<ContenderId, string> = { rules: "var(--c-rules)", nebius: "var(--c-nebius)", anthropic: "var(--c-anthropic)", openai: "var(--c-openai)" };
+const COLOR: Record<ContenderId, string> = { rules: "var(--c-rules)", nebius: "var(--c-nebius)", nebius_vl: "var(--c-nebius-vl)", anthropic: "var(--c-anthropic)", openai: "var(--c-openai)" };
+const KEY: Record<ContenderId, string> = { rules: "", nebius: "NEBIUS_API_KEY", nebius_vl: "NEBIUS_API_KEY", anthropic: "ANTHROPIC_API_KEY", openai: "OPENAI_API_KEY" };
 const pct = (x: number) => `${Math.round(x * 100)}%`;
 const usd = (x: number) => (x === 0 ? "$0" : x < 0.01 ? `$${x.toFixed(4)}` : `$${x.toFixed(3)}`);
 const sec = (x: number) => (x < 10 ? `${x.toFixed(1)} s` : `${Math.round(x)} s`);
@@ -139,8 +140,10 @@ function ContenderCards({ results, configured }: { results?: BenchmarkResults; c
   const bestAgents = best(results, (c) => c.overall!.agentScore);
   const cheapest = best(results, (c) => c.overall!.costPerPassport, true, true);
   const fastest = best(results, (c) => c.overall!.secondsPerPassport, true, true);
+  const bestScan = best(results, (c) => c.overall!.scanExtraction ?? 0);
+  const bestLocated = best(results, (c) => c.overall!.located ?? 0);
   return (
-    <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-4">
+    <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 2xl:grid-cols-5">
       {configured.map((cfg) => {
         const r = results?.contenders.find((c) => c.id === cfg.id);
         const o = r?.overall;
@@ -149,13 +152,13 @@ function ContenderCards({ results, configured }: { results?: BenchmarkResults; c
             <div className="flex items-center gap-2">
               <span className="size-2.5 rounded-full" style={{ background: COLOR[cfg.id] }} />
               <h2 className="font-semibold">{cfg.label}</h2>
-              {cfg.id === "nebius" && <Badge tone="accent">open model</Badge>}
+              {(cfg.id === "nebius" || cfg.id === "nebius_vl") && <Badge tone="accent">open model</Badge>}
             </div>
             <p className="mt-0.5 truncate font-mono text-[11px] text-ink-3" title={cfg.models ? Object.entries(cfg.models).map(([k, m]) => `${k}: ${m.id}`).join("\n") : undefined}>
               {cfg.models ? [...new Set(Object.values(cfg.models).map((m) => m.id))].slice(0, 2).join(" · ") : "deterministic extractors + rules"}
             </p>
             {!cfg.available ? (
-              <p className="mt-6 text-sm text-ink-3">Not configured. Add <code>{cfg.id === "nebius" ? "NEBIUS_API_KEY" : cfg.id === "anthropic" ? "ANTHROPIC_API_KEY" : "OPENAI_API_KEY"}</code> and it joins the next run.</p>
+              <p className="mt-6 text-sm text-ink-3">Not configured. Add <code>{KEY[cfg.id]}</code> and it joins the next run.</p>
             ) : r?.error ? (
               <p className="mt-4 text-sm text-bad">{r.error}</p>
             ) : !o ? (
@@ -166,6 +169,8 @@ function ContenderCards({ results, configured }: { results?: BenchmarkResults; c
                 <Metric label="Agent score" value={pct(o.agentScore)} hint="mean of 5 tasks" best={bestAgents.has(cfg.id)} />
                 <Metric label="Per passport" value={usd(o.costPerPassport)} hint="3-document est." best={cheapest.has(cfg.id)} />
                 <Metric label="Time" value={sec(o.secondsPerPassport)} hint="per passport" best={fastest.has(cfg.id)} />
+                {o.scanExtraction !== undefined && <Metric label="Scanned pages" value={pct(o.scanExtraction)} hint="image-only reading" best={bestScan.has(cfg.id)} />}
+                {o.located !== undefined && <Metric label="Located" value={pct(o.located)} hint="values boxed on page" best={bestLocated.has(cfg.id)} />}
               </dl>
             )}
           </section>

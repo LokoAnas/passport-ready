@@ -1,0 +1,252 @@
+/* PassReady passport book. A physical object: same paper and leather in light and dark themes. */
+
+.pb-wrap {
+  --pb-ink: #1b2436;
+  --pb-ink-2: #4a5468;
+  --pb-ink-3: #7a8396;
+  --pb-paper: #f6f1e3;
+  --pb-paper-2: #efe7d2;
+  --pb-line: rgba(27, 36, 54, 0.14);
+  --pb-cover: #142a4a;
+  --pb-cover-2: #0c1d36;
+  --pb-gold: #d4b25e;
+  --pb-gold-2: #a9883a;
+  --pb-red: #b0352b;
+  --pb-blue: #24508f;
+  --pb-green: #2f6b3a;
+  --pb-violet: #5b3a8c;
+  position: relative;
+  width: 100%;
+  overflow-x: auto;
+  overflow-y: visible;
+  padding: 12px 0 8px;
+  scrollbar-width: none;
+}
+.pb-wrap::-webkit-scrollbar { display: none; }
+
+.pb-book {
+  position: relative;
+  width: min(900px, 100%);
+  min-width: 600px;
+  aspect-ratio: 1.42 / 1;
+  margin: 0 auto;
+  perspective: 2600px;
+  container-type: inline-size;
+}
+
+.pb-stage {
+  position: absolute;
+  inset: 0;
+  transform-style: preserve-3d;
+  transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+
+.pb-leaf {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  width: 50%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transform-origin: left center;
+  transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1);
+}
+.pb-leaf.is-flipped { transform: rotateY(-180deg); }
+
+.pb-face {
+  position: absolute;
+  inset: 0;
+  backface-visibility: hidden;
+  -webkit-backface-visibility: hidden;
+  overflow: hidden;
+}
+.pb-face.is-back { transform: rotateY(180deg); }
+
+/* Paper */
+.pb-page {
+  background-color: var(--pb-paper);
+  background-image:
+    radial-gradient(ellipse at 50% 120%, rgba(36, 80, 143, 0.07), transparent 60%),
+    repeating-radial-gradient(circle at 18% 30%, rgba(36, 80, 143, 0.045) 0 0.6px, transparent 0.6px 7px),
+    repeating-radial-gradient(circle at 82% 75%, rgba(47, 107, 58, 0.04) 0 0.6px, transparent 0.6px 9px),
+    repeating-linear-gradient(115deg, rgba(27, 36, 54, 0.025) 0 1px, transparent 1px 5px);
+  color: var(--pb-ink);
+  font-family: var(--font-geist-sans), system-ui, sans-serif;
+  font-size: 1.32cqw;
+  line-height: 1.35;
+  padding: 3.4cqw 3.2cqw 3cqw;
+  display: flex;
+  flex-direction: column;
+  gap: 1.2cqw;
+}
+.pb-face:not(.is-back) .pb-page { border-radius: 0 1.1cqw 1.1cqw 0; box-shadow: inset 2.2cqw 0 2.4cqw -2cqw rgba(0, 0, 0, 0.28); }
+.pb-face.is-back .pb-page { border-radius: 1.1cqw 0 0 1.1cqw; box-shadow: inset -2.2cqw 0 2.4cqw -2cqw rgba(0, 0, 0, 0.28); }
+
+.pb-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  font-size: 0.86cqw;
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  color: var(--pb-ink-3);
+  border-bottom: 1px solid var(--pb-line);
+  padding-bottom: 0.6cqw;
+}
+.pb-title {
+  font-family: var(--font-serif), Georgia, serif;
+  font-size: 2.3cqw;
+  line-height: 1.05;
+  color: var(--pb-ink);
+  letter-spacing: 0.01em;
+}
+.pb-sub { color: var(--pb-ink-2); font-size: 1.08cqw; }
+
+.pb-field { display: grid; gap: 0.15cqw; }
+.pb-label {
+  font-size: 0.78cqw;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  color: var(--pb-ink-3);
+}
+.pb-value { font-size: 1.3cqw; font-weight: 600; color: var(--pb-ink); overflow-wrap: anywhere; }
+.pb-value.is-long { font-weight: 500; font-size: 1.12cqw; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.pb-value.is-missing { color: var(--pb-ink-3); font-weight: 400; font-style: italic; }
+
+.pb-grid2 { display: grid; grid-template-columns: 1fr 1fr; gap: 1cqw 1.4cqw; }
+
+.pb-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35cqw;
+  border: 1px solid var(--pb-line);
+  border-radius: 99px;
+  padding: 0.15cqw 0.7cqw;
+  font-size: 0.92cqw;
+  background: rgba(255, 255, 255, 0.45);
+  white-space: nowrap;
+}
+.pb-chip.is-net { border-color: rgba(36, 80, 143, 0.35); color: var(--pb-blue); }
+.pb-chip.is-warn { border-color: rgba(176, 53, 43, 0.4); color: var(--pb-red); }
+
+.pb-mrz {
+  margin-top: auto;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-size: 1.12cqw;
+  letter-spacing: 0.18em;
+  color: var(--pb-ink);
+  background: rgba(255, 255, 255, 0.55);
+  border-top: 1px solid var(--pb-line);
+  padding: 0.7cqw 0.6cqw;
+  white-space: pre;
+  overflow: hidden;
+}
+
+.pb-photo {
+  aspect-ratio: 0.78;
+  border: 1px solid var(--pb-line);
+  border-radius: 0.5cqw;
+  background:
+    linear-gradient(160deg, rgba(36, 80, 143, 0.08), rgba(47, 107, 58, 0.08)),
+    repeating-linear-gradient(0deg, rgba(27, 36, 54, 0.04) 0 1px, transparent 1px 4px);
+  display: grid;
+  place-items: center;
+}
+
+.pb-qr { width: 100%; aspect-ratio: 1; }
+.pb-qr svg { width: 100%; height: 100%; display: block; }
+
+/* Stamps ("visas") */
+.pb-stamps { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.4cqw 1cqw; align-content: start; }
+.pb-stamp {
+  position: relative;
+  border: 0.32cqw double currentColor;
+  border-radius: 1cqw;
+  padding: 0.7cqw 0.6cqw;
+  text-align: center;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  text-transform: uppercase;
+  opacity: 0.86;
+  mix-blend-mode: multiply;
+}
+.pb-stamp.is-round { border-radius: 50%; aspect-ratio: 1; display: grid; place-content: center; padding: 0.8cqw; }
+.pb-stamp b { display: block; font-size: 1.05cqw; letter-spacing: 0.08em; }
+.pb-stamp small { display: block; font-size: 0.68cqw; letter-spacing: 0.04em; margin-top: 0.2cqw; text-transform: none; }
+
+.pb-review {
+  position: absolute;
+  right: 2.4cqw;
+  top: 40%;
+  transform: rotate(-14deg);
+  color: var(--pb-red);
+  border: 0.3cqw solid currentColor;
+  border-radius: 0.6cqw;
+  padding: 0.4cqw 1cqw;
+  font-family: var(--font-geist-mono), ui-monospace, monospace;
+  font-weight: 700;
+  font-size: 1.5cqw;
+  letter-spacing: 0.12em;
+  opacity: 0.8;
+  mix-blend-mode: multiply;
+  pointer-events: none;
+}
+
+.pb-pageno { margin-top: auto; text-align: center; font-size: 0.86cqw; color: var(--pb-ink-3); letter-spacing: 0.2em; }
+
+/* Cover */
+.pb-cover {
+  background:
+    radial-gradient(ellipse at 30% 20%, rgba(255, 255, 255, 0.07), transparent 55%),
+    radial-gradient(ellipse at 80% 90%, rgba(0, 0, 0, 0.35), transparent 60%),
+    repeating-radial-gradient(circle at 40% 60%, rgba(255, 255, 255, 0.018) 0 1px, transparent 1px 3px),
+    linear-gradient(150deg, var(--pb-cover), var(--pb-cover-2));
+  color: var(--pb-gold);
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  text-align: center;
+  padding: 5cqw 3cqw 4cqw;
+  box-shadow: inset 0 0 0 0.5cqw rgba(0, 0, 0, 0.15), inset 1.6cqw 0 2cqw -1.4cqw rgba(0, 0, 0, 0.5);
+}
+.pb-face:not(.is-back) .pb-cover { border-radius: 0 1.3cqw 1.3cqw 0; }
+.pb-face.is-back .pb-cover { border-radius: 1.3cqw 0 0 1.3cqw; box-shadow: inset 0 0 0 0.5cqw rgba(0, 0, 0, 0.15), inset -1.6cqw 0 2cqw -1.4cqw rgba(0, 0, 0, 0.5); }
+.pb-foil {
+  background: linear-gradient(170deg, #f1dc98 0%, var(--pb-gold) 38%, var(--pb-gold-2) 62%, #e9cf80 100%);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  text-shadow: 0 0.08cqw 0 rgba(0, 0, 0, 0.18);
+}
+.pb-cover-title { font-family: var(--font-serif), Georgia, serif; font-size: 3.3cqw; letter-spacing: 0.16em; line-height: 1.1; }
+.pb-cover-langs { font-size: 1.25cqw; letter-spacing: 0.3em; margin-top: 1cqw; }
+.pb-cover-meta { font-size: 0.95cqw; letter-spacing: 0.26em; text-transform: uppercase; }
+
+/* Click zones and hint */
+.pb-zone {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 50%;
+  z-index: 200;
+  background: transparent;
+  border: 0;
+  cursor: pointer;
+}
+.pb-zone:focus-visible { outline: 2px solid var(--pb-gold); outline-offset: -4px; border-radius: 1cqw; }
+.pb-zone[disabled] { cursor: default; }
+
+.pb-shadow {
+  position: absolute;
+  inset: 4% 3% -3%;
+  border-radius: 2cqw;
+  background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.28), transparent 70%);
+  filter: blur(14px);
+  transform: translateZ(-1px);
+  transition: transform 0.9s cubic-bezier(0.3, 0.7, 0.2, 1), opacity 0.9s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .pb-stage, .pb-leaf, .pb-shadow { transition: none; }
+}

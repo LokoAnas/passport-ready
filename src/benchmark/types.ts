@@ -1,6 +1,6 @@
 import type { ModelRole, ProviderId } from "@/lib/llm/models";
 
-export type ContenderId = "rules" | ProviderId;
+export type ContenderId = "rules" | ProviderId | "nebius_vl";
 export type Suite = "quick" | "full";
 
 export interface AgentResult {
@@ -30,6 +30,8 @@ export interface ContenderResult {
     found: number;
     labels: number;
     pageAccuracy: number; // of found values, share on the labelled page
+    scanExtraction?: number; // label recall on the same pages with the text layer removed (image-only)
+    located?: number; // share of found values with a location box on the page
     agentScore: number; // mean of agent scores
     costPerPassport: number; // USD, estimate for a 3-document passport
     secondsPerPassport: number; // estimate for a 3-document passport

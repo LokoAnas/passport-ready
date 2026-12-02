@@ -78,7 +78,9 @@ const g = globalThis as unknown as {
 const learnedMode = (g.__passreadyJsonMode ??= new Map());
 // Concurrency cap per provider, so parallel providers (benchmark) don't throttle each other.
 const limits = new Map<ProviderId, ReturnType<typeof pLimit>>();
-const limitFor = (p: ProviderId) => limits.get(p) ?? limits.set(p, pLimit(8)).get(p)!;
+// Nebius workers overload under event load (529): fewer parallel calls there.
+const CONCURRENCY: Record<ProviderId, number> = { nebius: 4, anthropic: 8, openai: 8 };
+const limitFor = (p: ProviderId) => limits.get(p) ?? limits.set(p, pLimit(CONCURRENCY[p])).get(p)!;
 
 export function llmAvailable(): boolean {
   return activeProvider() !== null;
@@ -216,7 +218,9 @@ async function runOnModel<T>(req: ChatJsonRequest<T>, model: string): Promise<{ 
   let tokensOut = 0;
   let repaired = false;
 
-  for (let attempt = 0; attempt <= e.LLM_MAX_RETRIES; attempt++) {
+  // Overloaded (529) shared GPU pools usually clear within seconds: allow two extra tries there.
+  const maxRetries = e.LLM_MAX_RETRIES + (provider === "nebius" ? 2 : 0);
+  for (let attempt = 0; attempt <= maxRetries; attempt++) {
     let raw: RawCall;
     try {
       raw = await limitFor(provider)(() => callOnce(provider, model, convo, mode, req as ChatJsonRequest<unknown>, maxTokens));
@@ -227,7 +231,7 @@ async function runOnModel<T>(req: ChatJsonRequest<T>, model: string): Promise<{ 
         attempt -= 1; // format negotiation is free
         continue;
       }
-      if (isRetriable(err) && attempt < e.LLM_MAX_RETRIES) {
+      if (isRetriable(err) && attempt < maxRetries) {
         await sleep(retryDelay(attempt, err));
         continue;
       }

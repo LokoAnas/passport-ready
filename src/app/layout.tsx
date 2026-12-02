@@ -1,11 +1,12 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { Geist, Geist_Mono } from "next/font/google";
+import { EB_Garamond, Geist, Geist_Mono } from "next/font/google";
 import { ModeBadge } from "@/components/ModeBadge";
 import "./globals.css";
 
 const geistSans = Geist({ variable: "--font-geist-sans", subsets: ["latin"] });
 const geistMono = Geist_Mono({ variable: "--font-geist-mono", subsets: ["latin"] });
+const garamond = EB_Garamond({ variable: "--font-serif", subsets: ["latin"] });
 
 export const metadata: Metadata = {
   title: { default: "PassReady", template: "%s · PassReady" },
@@ -22,7 +23,7 @@ const NAV = [
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
   return (
-    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}>
+    <html lang="en" className={`${geistSans.variable} ${geistMono.variable} ${garamond.variable} h-full antialiased`}>
       <body className="flex min-h-full flex-col">
         <header className="sticky top-0 z-20 border-b border-line bg-bg/85 backdrop-blur">
           <nav className="mx-auto flex h-12 max-w-7xl items-center gap-4 px-4">

@@ -95,7 +95,7 @@ function Evidence({ field, view }: { field: Field; view: ModelView }) {
               <span className="font-medium text-ink">{doc?.title ?? "document"}</span>
               <span>page {f.page}</span>
               {doc && <Badge tone={doc.tier === "network" ? "net" : "muted"}>{doc.tier}</Badge>}
-              <Badge tone={f.quoteVerified ? "ok" : "warn"}>{f.quoteVerified ? "quote verified" : "from page image"}</Badge>
+              <Badge tone={f.quoteVerified ? "ok" : "warn"}>{f.quoteVerified ? (f.evidence === "image" ? "read from page image" : "quote verified") : "unverified (image only)"}</Badge>
               <Badge>{f.extractor}</Badge>
               <Badge>{Math.round(f.confidence * 100)}%</Badge>
               {f.scope !== "pack" && <Badge tone={f.scope === "cell" ? "warn" : "muted"}>{f.scope}</Badge>}
@@ -104,6 +104,7 @@ function Evidence({ field, view }: { field: Field; view: ModelView }) {
                 {doc?.sourceUrl && <a className="text-accent underline" href={`${doc.sourceUrl}#page=${f.page}`} target="_blank" rel="noreferrer">source</a>}
               </span>
             </div>
+            {doc && f.bbox && <PageHighlight src={`/api/files?path=${encodeURIComponent(`pages/${doc.id}/${f.page}.png`)}`} box={f.bbox} approx={f.bboxSource === "model"} />}
             <blockquote className="border-l-2 border-accent pl-2 font-mono text-[12px] text-ink-2">“{f.quote}”</blockquote>
             <div className="mt-1 text-[12px] text-ink-3">→ {f.display}</div>
           </div>
@@ -113,5 +114,47 @@ function Evidence({ field, view }: { field: Field; view: ModelView }) {
         <p key={fl.id} className="text-[13px] text-warn">⚑ {fl.rule_id}: {fl.title}</p>
       ))}
     </div>
+  );
+}
+
+type Box4 = [number, number, number, number];
+
+/**
+ * The evidence on the page itself: a crop around the located quote with the box drawn on it.
+ * Boxes from the text layer are exact; boxes proposed by the vision model are marked approximate.
+ */
+function PageHighlight({ src, box, approx }: { src: string; box: Box4; approx: boolean }) {
+  const [dims, setDims] = useState<{ w: number; h: number } | null>(null);
+  const [failed, setFailed] = useState(false);
+  if (failed) return null;
+  const [x0, y0, x1, y1] = box;
+  // Crop: the box plus some context, full width when the box is wide.
+  const cx0 = Math.max(0, x0 - 0.06);
+  const cx1 = Math.min(1, x1 + 0.06);
+  const cy0 = Math.max(0, y0 - 0.035);
+  const cy1 = Math.min(1, y1 + 0.035);
+  return (
+    <figure className="mb-2">
+      {/* eslint-disable-next-line @next/next/no-img-element */}
+      <img src={src} alt="" className="hidden" onLoad={(e) => setDims({ w: e.currentTarget.naturalWidth, h: e.currentTarget.naturalHeight })} onError={() => setFailed(true)} />
+      {dims ? (
+        <div className="relative w-full max-w-xl overflow-hidden rounded border border-line bg-white" style={{ aspectRatio: `${(cx1 - cx0) * dims.w} / ${(cy1 - cy0) * dims.h}` }}>
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={src}
+            alt="Source page, cropped around the evidence"
+            className="absolute max-w-none"
+            style={{ width: `${100 / (cx1 - cx0)}%`, left: `${(-cx0 / (cx1 - cx0)) * 100}%`, top: `${(-cy0 / (cy1 - cy0)) * 100}%` }}
+          />
+          <div
+            className={cn("absolute rounded-sm border-2", approx ? "border-dashed border-warn bg-warn/10" : "border-accent bg-accent/15")}
+            style={{ left: `${((x0 - cx0) / (cx1 - cx0)) * 100}%`, top: `${((y0 - cy0) / (cy1 - cy0)) * 100}%`, width: `${((x1 - x0) / (cx1 - cx0)) * 100}%`, height: `${((y1 - y0) / (cy1 - cy0)) * 100}%` }}
+          />
+        </div>
+      ) : (
+        <div className="h-16 w-full max-w-xl animate-pulse rounded bg-panel" />
+      )}
+      <figcaption className="mt-1 text-[11px] text-ink-3">{approx ? "Location proposed by the vision model (approximate)" : "Exact location from the PDF text layer"}</figcaption>
+    </figure>
   );
 }

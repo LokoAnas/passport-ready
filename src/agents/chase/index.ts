@@ -57,6 +57,26 @@ function templateFraming(i: z.infer<typeof Input>) {
 }
 
 /** Numbers allowed in LLM framing: dates, regulation numbers, model codes. */
+const MONTHS_EN = ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+const MONTHS_DE = ["januar", "februar", "märz", "april", "mai", "juni", "juli", "august", "september", "oktober", "november", "dezember"];
+
+/** The exact deadline, in ISO or a correct local format (EN "15 January 2027", ZH "2027年1月15日", DE "15. Januar 2027"). */
+export function mentionsDate(text: string, iso: string): boolean {
+  const [y, m, d] = iso.split("-").map(Number);
+  const t = text.toLowerCase().replace(/\s+/g, " ");
+  const forms = [
+    iso,
+    `${y}年${m}月${d}日`,
+    `${d} ${MONTHS_EN[m - 1]} ${y}`,
+    `${MONTHS_EN[m - 1]} ${d}, ${y}`,
+    `${MONTHS_EN[m - 1]} ${d} ${y}`,
+    `${d}. ${MONTHS_DE[m - 1]} ${y}`,
+    `${String(d).padStart(2, "0")}.${String(m).padStart(2, "0")}.${y}`,
+  ];
+  const squash = (x: string) => x.toLowerCase().replace(/\s+/g, ""); // "2027 年 1 月 15 日" = "2027年1月15日"
+  return forms.some((f) => t.includes(f.toLowerCase()) || squash(t).includes(squash(f)));
+}
+
 function strayNumbers(text: string, allowed: string[]): string[] {
   const nums = text.match(/\d[\d./-]*/g) ?? [];
   return nums.filter((n) => !allowed.some((a) => a.includes(n) || n.includes(a)));
@@ -79,7 +99,8 @@ export const chaseWriterAgent = defineAgent({
       const def = getField(g.fieldId);
       return { n: idx + 1, fieldId: g.fieldId, en: def?.name ?? g.fieldId, zh: def?.nameZh ?? def?.name ?? g.fieldId, de: def?.nameDe ?? def?.name ?? g.fieldId, unit: def?.unit ?? "", askFor: g.askFor, evidenceDoc: g.evidenceDoc };
     });
-    const allowed = [input.deadline, ...input.deadline.split("-"), "2023/1542", "2027", "18", "2", ...input.modelCodes, input.modelLabel];
+    // Numbers the model may repeat: everything we gave it (deadline, regulation, codes, item count).
+    const allowed = [input.deadline, ...input.deadline.split("-"), ...input.deadline.split("-").map((x) => String(Number(x))), "2023/1542", "2027", "18", "2", ...input.modelCodes, input.modelLabel, String(rows.length)];
     let framing = templateFraming(input);
     let framingFromLlm = false;
     let stray: string[] = [];
@@ -96,12 +117,19 @@ export const chaseWriterAgent = defineAgent({
     if (llm) {
       const candidate = { ...framing, ...llm.data, de: llm.data.de ?? framing.de };
       stray = (["en", "zh", "de"] as const).flatMap((l) => strayNumbers(`${candidate[l].subject} ${candidate[l].intro} ${candidate[l].closing}`, allowed));
-      const deadlineKept = candidate.en.intro.includes(input.deadline) && candidate.zh.intro.includes(input.deadline);
+      let deadlineKept = mentionsDate(candidate.en.intro, input.deadline) && mentionsDate(candidate.zh.intro, input.deadline);
+      if (!stray.length && !deadlineKept) {
+        // The model left out the reply-by date: code adds it (facts come from code, wording from the model).
+        const add = { en: ` Please send the data by ${input.deadline}.`, zh: `请于 ${input.deadline} 前提供上述数据。`, de: ` Bitte senden Sie die Daten bis ${input.deadline}.` };
+        for (const l of ["en", "zh", "de"] as const) if (!mentionsDate(candidate[l].intro, input.deadline)) candidate[l] = { ...candidate[l], intro: `${candidate[l].intro.trimEnd()}${add[l]}` };
+        deadlineKept = true;
+        ctx.note("deadline sentence appended to LLM framing");
+      }
       if (!stray.length && deadlineKept) {
         framing = candidate;
         framingFromLlm = true;
         ctx.note("merged: LLM framing accepted");
-      } else ctx.note(`LLM framing rejected (stray numbers: ${stray.join(", ") || "none"}; deadline kept: ${deadlineKept}) → template used`);
+      } else ctx.note(`LLM framing rejected (stray numbers: ${stray.join(", ") || "none"}; deadline kept: ${deadlineKept}${deadlineKept ? "" : `; en: "…${candidate.en.intro.slice(-140)}" zh: "…${candidate.zh.intro.slice(-70)}"`}) → template used`);
     }
 
     let backTranslation: z.infer<typeof BackTranslation> | null = null;

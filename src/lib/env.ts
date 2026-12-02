@@ -26,6 +26,9 @@ const schema = z.object({
   OPENAI_MODEL_FALLBACK: z.string().default("gpt-6.2-sol"),
   // auto = first provider with a key: nebius → anthropic → openai. Or force one.
   LLM_PROVIDER: z.enum(["auto", "nebius", "anthropic", "openai"]).default("auto"),
+  // Nemotron model profile: "tiered" (Lightning / Super VL / Ultra by role) or "super_vl"
+  // (every agent on Nemotron 3.5 Super VL, the NVIDIA side-challenge model).
+  LLM_PROFILE: z.enum(["tiered", "super_vl"]).default("tiered"),
   LLM_JSON_MODE: z.enum(["auto", "json_schema", "json_object", "prompt"]).default("auto"),
   LLM_TIMEOUT_MS: z.coerce.number().int().positive().default(90_000),
   LLM_MAX_RETRIES: z.coerce.number().int().min(0).max(6).default(3),

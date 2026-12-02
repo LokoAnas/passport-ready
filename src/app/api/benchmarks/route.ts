@@ -1,9 +1,9 @@
 import { after, connection, type NextRequest } from "next/server";
 import { timingSafeEqual } from "node:crypto";
 import { z } from "zod";
-import { benchmarkContenders, runBenchmark } from "@/benchmark/run";
+import { benchmarkContenders, contenderLabel, contenderModels, runBenchmark } from "@/benchmark/run";
 import { env } from "@/lib/env";
-import { modelsFor, PROVIDER_LABEL, priceOf } from "@/lib/llm/models";
+import { priceOf } from "@/lib/llm/models";
 import * as repo from "@/lib/store/repo";
 import { fail, handle, ok } from "@/lib/http";
 
@@ -16,8 +16,8 @@ export const GET = handle(async () => {
   const runs = await repo.benchmarkRuns(6);
   const contenders = benchmarkContenders().map((c) => ({
     ...c,
-    label: c.id === "rules" ? "Rules only" : PROVIDER_LABEL[c.id],
-    models: c.id === "rules" ? null : Object.fromEntries(Object.entries(modelsFor(c.id)).map(([role, m]) => [role, { id: m, price: priceOf(m) }])),
+    label: contenderLabel(c.id),
+    models: c.id === "rules" ? null : Object.fromEntries(Object.entries(contenderModels(c.id) ?? {}).map(([role, m]) => [role, { id: m, price: priceOf(m!) }])),
   }));
   return ok({ runs, contenders, canRun: !!env().BENCHMARK_TOKEN });
 });

@@ -56,6 +56,7 @@ export interface LabelScore {
   scopeErrors: number;
   missed: string[];
   extra: number;
+  matchedIds: string[];
 }
 
 /** Greedy one-to-one matching of labels to extracted facts (prefers the labelled page). */
@@ -79,5 +80,5 @@ export function scoreLabels(labels: Label[], facts: FactLike[]): LabelScore {
   }
   const labelled = new Set(labels.map((l) => l.fieldId));
   const extra = facts.filter((f) => labelled.has(f.field_id) && !used.has(f.id)).length;
-  return { labels: labels.length, found, page, scopeErrors, missed, extra };
+  return { labels: labels.length, found, page, scopeErrors, missed, extra, matchedIds: [...used] };
 }

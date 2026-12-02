@@ -1,5 +1,6 @@
 import Link from "next/link";
 import { AgentRoster } from "@/components/AgentRoster";
+import { PassportBook } from "@/components/passport/PassportBook";
 
 export default function Home() {
   return (
@@ -29,6 +30,14 @@ export default function Home() {
             <li><b className="text-ink">Deferred by the Commission</b> — carbon footprint, due diligence, recycled content: shown, never faked</li>
           </ul>
         </div>
+      </section>
+      <section className="space-y-2">
+        <div className="text-center">
+          <p className="text-sm font-medium text-accent">A real passport, built by the agents</p>
+          <h2 className="text-2xl font-semibold tracking-tight">Open it</h2>
+          <p className="mx-auto max-w-xl text-sm text-ink-2">Every value below was read from supplier PDFs by Nemotron and checked against its source page. Empty means the documents don’t prove it yet.</p>
+        </div>
+        <PassportBook />
       </section>
       <AgentRoster />
     </div>
