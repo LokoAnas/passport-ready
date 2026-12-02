@@ -14,9 +14,39 @@ const SECTIONS = [
   { id: "layers", label: "Seven layers" },
 ];
 
+/** Bottom button per panel: two words on what comes next; the last one returns to the top. */
+const NEXT: Record<string, { to: string; hint: string; up?: boolean }> = {
+  top: { to: "how", hint: "Agent flow" },
+  how: { to: "proof", hint: "Hard numbers" },
+  proof: { to: "layers", hint: "Seven layers" },
+  layers: { to: "top", hint: "Start over", up: true },
+};
+
+function NextButton({ id }: { id: string }) {
+  const n = NEXT[id];
+  if (!n) return null;
+  return (
+    <div className="mt-6 flex justify-center">
+      <a
+        href={`#${n.to}`}
+        data-up={n.up || undefined}
+        className="next-btn group inline-flex items-center gap-2.5 rounded-full border border-line bg-panel py-1.5 pl-4 pr-1.5 text-sm font-medium text-ink-2 shadow-sm transition-colors hover:border-accent hover:text-ink"
+      >
+        {n.hint}
+        <span className="grid size-7 place-items-center rounded-full bg-accent-soft text-accent transition group-hover:bg-accent group-hover:text-panel">
+          <svg viewBox="0 0 16 16" className={`size-3.5 ${n.up ? "rotate-180" : ""}`} fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden>
+            <path d="M8 3v10M3.5 8.5 8 13l4.5-4.5" />
+          </svg>
+        </span>
+      </a>
+    </div>
+  );
+}
+
 function Panel({ id, eyebrow, title, sub, children }: { id: string; eyebrow?: string; title?: string; sub?: string; children: ReactNode }) {
   return (
-    <section id={id} className="flex min-h-[calc(100svh-3rem)] scroll-mt-12 snap-start flex-col justify-center py-10">
+    <section id={id} className="flex min-h-[calc(100svh-3rem)] scroll-mt-12 snap-start flex-col pb-5 pt-8">
+      <div className="flex flex-1 flex-col justify-center">
       {title && (
         <div className="mb-8 text-center">
           {eyebrow && <p className="text-sm font-medium text-accent">{eyebrow}</p>}
@@ -25,6 +55,8 @@ function Panel({ id, eyebrow, title, sub, children }: { id: string; eyebrow?: st
         </div>
       )}
       {children}
+      </div>
+      <NextButton id={id} />
     </section>
   );
 }
@@ -36,13 +68,13 @@ export default function Home() {
 
       <Panel id="top">
         <div className="grid items-center gap-10 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.15fr)]">
-          <div className="space-y-5">
+          <div className="space-y-4">
             <p className="text-sm font-medium text-accent">EU battery passport · e-bikes, scooters and other LMT</p>
             <h1 className="text-4xl font-semibold leading-[1.08] tracking-tight sm:text-5xl">Supplier PDFs in.<br />Battery passport out.</h1>
             <Deadline />
             <p className="max-w-xl text-ink-2">
-              From February 2027 every e-bike battery sold in the EU needs a digital passport. The data sits in supplier PDFs that brands can’t read at scale.
-              Nine Nemotron agents read every page, fill the passport with the source for each value, flag supplier errors and chase what is missing.
+              The data sits in supplier PDFs that brands can’t read at scale. Nine Nemotron agents read every page, fill the passport with the source for
+              each value, flag supplier errors and chase what is missing.
             </p>
             <div className="flex flex-wrap items-center gap-3 pt-1">
               <Link

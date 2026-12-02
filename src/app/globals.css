@@ -95,3 +95,25 @@ body {
   to { background-color: transparent; }
 }
 .fill-in { animation: fill-in 1.6s ease-out; }
+
+/* Primary call to action: a soft ring that breathes outward (landing hero, "See it run"). */
+.cta-pulse { animation: cta-ring 2.4s ease-out infinite; }
+@keyframes cta-ring {
+  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 30px -10px var(--accent); }
+  70%, 100% { box-shadow: 0 0 0 14px transparent, 0 10px 30px -10px var(--accent); }
+}
+@media (prefers-reduced-motion: reduce) { .cta-pulse { animation: none; } }
+
+/* Landing: "next section" button at the bottom of each panel. */
+.next-btn { animation: next-bob 2s ease-in-out infinite; }
+.next-btn:hover { animation-play-state: paused; }
+@keyframes next-bob {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(4px); }
+}
+.next-btn[data-up] { animation-name: next-bob-up; }
+@keyframes next-bob-up {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-4px); }
+}
+@media (prefers-reduced-motion: reduce) { .next-btn { animation: none; } }

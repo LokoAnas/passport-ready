@@ -250,11 +250,3 @@
   .dl-rule { display: none; }
 }
 @media (prefers-reduced-motion: reduce) { .dl-live { animation: none; } }
-
-/* Hero call to action: a soft ring that breathes outward. */
-.cta-pulse { animation: cta-ring 2.4s ease-out infinite; }
-@keyframes cta-ring {
-  0% { box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 45%, transparent), 0 10px 30px -10px var(--accent); }
-  70%, 100% { box-shadow: 0 0 0 14px transparent, 0 10px 30px -10px var(--accent); }
-}
-@media (prefers-reduced-motion: reduce) { .cta-pulse { animation: none; } }

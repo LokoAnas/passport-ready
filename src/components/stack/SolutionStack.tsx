@@ -182,7 +182,10 @@ export function SolutionStack() {
                   <div className="text-[12px] text-ink-3">{layer.stat.label}</div>
                 </div>
               ) : (
-                <Link href="/demo" className="rounded-lg bg-ink px-4 py-2 text-sm font-medium text-panel hover:opacity-90">See it run</Link>
+                <Link href="/demo" className="cta-pulse inline-flex items-center gap-1.5 rounded-lg bg-accent px-4 py-2 text-sm font-semibold text-panel transition hover:-translate-y-0.5">
+                  <svg viewBox="0 0 20 20" className="size-3.5" fill="currentColor" aria-hidden><path d="M6 4.5v11l9-5.5z" /></svg>
+                  See it run
+                </Link>
               )}
               {layer.agents.length > 0 && (
                 <div className="text-right">

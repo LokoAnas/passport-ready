@@ -8,7 +8,9 @@ export function SectionNav({ sections }: { sections: { id: string; label: string
   useEffect(() => {
     const html = document.documentElement;
     const prev = html.style.scrollSnapType;
+    const prevBehavior = html.style.scrollBehavior;
     html.style.scrollSnapType = "y proximity";
+    if (!window.matchMedia("(prefers-reduced-motion: reduce)").matches) html.style.scrollBehavior = "smooth";
     const io = new IntersectionObserver(
       (entries) => {
         const hit = entries.filter((e) => e.isIntersecting).sort((a, b) => b.intersectionRatio - a.intersectionRatio)[0];
@@ -22,6 +24,7 @@ export function SectionNav({ sections }: { sections: { id: string; label: string
     }
     return () => {
       html.style.scrollSnapType = prev;
+      html.style.scrollBehavior = prevBehavior;
       io.disconnect();
     };
   }, [sections]);
