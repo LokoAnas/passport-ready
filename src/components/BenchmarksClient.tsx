@@ -1,5 +1,5 @@
 "use client";
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import type { AgentResult, BenchmarkResults, ContenderId, ContenderResult } from "@/benchmark/types";
 import type { BenchmarkRunRow } from "@/lib/store/repo";
 import { postJson, usePoll } from "./api";
@@ -22,7 +22,10 @@ export function BenchmarksClient() {
   const { data, reload } = usePoll<Data>("/api/benchmarks", { fast: (d) => d.runs[0]?.status === "running", fastMs: 2500, slowMs: 30000 });
   const latestDone = data?.runs.find((r) => r.status === "done" && r.results);
   const running = data?.runs[0]?.status === "running" ? data.runs[0] : null;
-  const results = latestDone?.results as BenchmarkResults | undefined;
+  const allResults = latestDone?.results as BenchmarkResults | undefined;
+  const [hidden, setHidden] = useHidden();
+  const results = allResults && { ...allResults, contenders: allResults.contenders.filter((c) => !hidden.has(c.id)) };
+  const configured = data?.contenders.filter((c) => !hidden.has(c.id)) ?? [];
 
   return (
     <div className="space-y-6">
@@ -44,8 +47,13 @@ export function BenchmarksClient() {
         <div className="h-48 animate-pulse rounded-xl bg-panel-2" />
       ) : (
         <>
-          <ContenderCards results={results} configured={data.contenders} />
-          {results && (
+          <ShowHide contenders={data.contenders} hidden={hidden} onChange={setHidden} />
+          {configured.length === 0 ? (
+            <Empty>All models are hidden. Turn one back on above.</Empty>
+          ) : (
+            <ContenderCards results={results} configured={configured} />
+          )}
+          {results && results.contenders.some((c) => c.overall) && (
             <div className="grid gap-4 lg:grid-cols-[minmax(0,1.7fr)_minmax(0,1fr)]">
               <AgentMatrix results={results} />
               <CostAccuracy results={results} />
@@ -54,6 +62,63 @@ export function BenchmarksClient() {
           {!results && !running && <Empty>No benchmark yet. Run <code>npm run bench</code> or start a quick run below.</Empty>}
           <RunPanel data={data} running={running} onStarted={reload} />
         </>
+      )}
+    </div>
+  );
+}
+
+/* ───────────────────────── Show / hide ───────────────────────── */
+
+const HIDDEN_KEY = "passready.bench.hidden";
+
+/** Which contenders are hidden; remembered per browser (falls back to in-memory). */
+function useHidden(): [Set<ContenderId>, (next: Set<ContenderId>) => void] {
+  const [hidden, setHiddenState] = useState<Set<ContenderId>>(new Set());
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(localStorage.getItem(HIDDEN_KEY) ?? "[]") as ContenderId[];
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      if (saved.length) setHiddenState(new Set(saved));
+    } catch {}
+  }, []);
+  const set = (next: Set<ContenderId>) => {
+    setHiddenState(next);
+    try {
+      localStorage.setItem(HIDDEN_KEY, JSON.stringify([...next]));
+    } catch {}
+  };
+  return [hidden, set];
+}
+
+function ShowHide({ contenders, hidden, onChange }: { contenders: Configured[]; hidden: Set<ContenderId>; onChange: (next: Set<ContenderId>) => void }) {
+  const toggle = (id: ContenderId) => {
+    const next = new Set(hidden);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    onChange(next);
+  };
+  return (
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Show or hide models">
+      <span className="text-[12px] text-ink-3">Show</span>
+      {contenders.map((c) => {
+        const on = !hidden.has(c.id);
+        return (
+          <button
+            key={c.id}
+            type="button"
+            aria-pressed={on}
+            onClick={() => toggle(c.id)}
+            className={cn("inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-sm transition", on ? "border-line bg-panel text-ink" : "border-dashed border-line text-ink-3 line-through")}
+          >
+            <span className="size-2 rounded-full" style={{ background: on ? COLOR[c.id] : "var(--line)" }} />
+            {c.label}
+          </button>
+        );
+      })}
+      {hidden.size > 0 && (
+        <button type="button" onClick={() => onChange(new Set())} className="text-[12px] text-accent hover:underline">
+          Show all
+        </button>
       )}
     </div>
   );
