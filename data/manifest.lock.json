@@ -1,0 +1,52 @@
+{
+  "prophete-greenway-sds": {
+    "sha256": "a89edfc3ad291e82595f6b1768237b160f0e4f812250b683920cb5b0fd5a1b14",
+    "bytes": 365718,
+    "fetchedAt": "2026-12-02T00:55:14.418Z"
+  },
+  "pentagon-sds": {
+    "sha256": "921ef848e09f8f91067d1815d70b542171a672d48fa8f0b311afc8e4c8dc9153",
+    "bytes": 740692,
+    "fetchedAt": "2026-12-02T00:55:14.642Z"
+  },
+  "prophete-doc-576": {
+    "sha256": "737c985349fca2db2b6be2307b25cc2c849203a17f4e1f6b5dab83d6095ac015",
+    "bytes": 203488,
+    "fetchedAt": "2026-12-02T00:55:14.847Z"
+  },
+  "zuendapp-z801-sds": {
+    "sha256": "493d7fe97eb3d8461d817a14686b6f4e9278f8e61ce23423a122d4e65fd18128",
+    "bytes": 701707,
+    "fetchedAt": "2026-12-02T00:55:15.027Z"
+  },
+  "ebike-vision-sds": {
+    "sha256": "38d9f98ab582eb8d64a5ab488d321a77d0b9febf476cd3b780d674c8a4c6584f",
+    "bytes": 544304,
+    "fetchedAt": "2026-12-02T00:55:15.224Z"
+  },
+  "segway-max-g2-un383": {
+    "sha256": "3215f0b97ba1a562f7b6a3c7907d64ed73f63f8fb83e78ce3024a3658e7675eb",
+    "bytes": 364697,
+    "fetchedAt": "2026-12-02T00:55:15.339Z"
+  },
+  "segway-e22-sds": {
+    "sha256": "63c94cd3848e2edca70292a65fb73bc9efb8e1169221381ecbaba00a7108a1ff",
+    "bytes": 597157,
+    "fetchedAt": "2026-12-02T00:55:17.253Z"
+  },
+  "samsung-50e-datasheet": {
+    "sha256": "4086fde9056870eca7cf8e13b513df6b6f05e3b51b269c2fa3a76c8ccbd5a734",
+    "bytes": 193119,
+    "fetchedAt": "2026-12-02T00:55:17.386Z"
+  },
+  "samsung-50e-sds": {
+    "sha256": "f90dadcf99645f70bd900ec7c0fca5a4b55c8150da535737d9b9d820a7d5d2de",
+    "bytes": 625958,
+    "fetchedAt": "2026-12-02T00:55:17.649Z"
+  },
+  "lepont-un383": {
+    "sha256": "bc4db5f787ba561a1244216cb2de1c0fef74d1526f1882cb0c2935f5b91f43bc",
+    "bytes": 128974,
+    "fetchedAt": "2026-12-02T00:55:17.751Z"
+  }
+}

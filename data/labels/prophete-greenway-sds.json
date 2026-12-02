@@ -1,0 +1,358 @@
+{
+  "documentId": "prophete-greenway-sds",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "German translation of a Chinese MSDS (report 19PNS11019809011) for pack ZZ3611005-B made by Dongguan Greenway Battery. Pack ratings 36 V / 16 Ah / 576 Wh on page 1. Composition table (page 2) has no cell/pack split, so scope 'pack'. article_number kept literally as '300682, 0323' (second token meaning unclear). manufacturing_place derived from the manufacturer/supplier address, not an explicit factory statement. extinguishing_agent kept in German as written. UN numbers: the document lists '3480 & 3481 & 3171' - one label each; the pack itself is UN3480. Page 6 shows a different 'Ref.-Nr.: 19PNS11019809001' (not labelled). No storage temperature range given (only 'Hitze über 70°C' to avoid) - temperature_range_idle skipped. Section 15 lists only US laws (OSHA, TSCA, CPSA, FEPCA, OPA, SARA, RCRA, 'CWA' described as drinking-water act, Prop 65, CFR) plus generic international dangerous-goods codes (UN Model Regulations, IMDG, ICAO TI - not labelled); no EU law cited -> R002. Disposal advice on page 5 recommends burying the discharged battery -> R003. Page 4 also says to absorb spilled liquid and incinerate it (not labelled as disposal advice). Chemistry NMC from 'Lithium-Nickel-Kobalt-Mangan-Oxide' / LiNixCoyMn1-x-yO2, CAS 182442-95-1.",
+  "labels": [
+    {
+      "fieldId": "battery_model",
+      "value": "ZZ3611005-B",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "ZZ3611005-B (300682, 0323)"
+    },
+    {
+      "fieldId": "article_number",
+      "value": "300682, 0323",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Prophete Artikel-Nr. 300682, 0323"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Prophete",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Prophete Artikel-Nr. 300682, 0323"
+    },
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Dongguan Greenway Battery Co., Ltd",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Name des Lieferanten: Dongguan Greenway Battery Co., Ltd"
+    },
+    {
+      "fieldId": "manufacturing_place",
+      "value": "Dongguan, China",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Adresse: Xinyuan Road, Tongsha Industry Park, Dongcheng District, Dongguan, China"
+    },
+    {
+      "fieldId": "nominal_voltage",
+      "value": 36,
+      "unit": "V",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36 V 16 Ah 576 Wh"
+    },
+    {
+      "fieldId": "rated_capacity",
+      "value": 16,
+      "unit": "Ah",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36 V 16 Ah 576 Wh"
+    },
+    {
+      "fieldId": "rated_energy",
+      "value": 576,
+      "unit": "Wh",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36 V 16 Ah 576 Wh"
+    },
+    {
+      "fieldId": "battery_chemistry",
+      "value": "NMC",
+      "unit": null,
+      "scope": "pack",
+      "page": 2,
+      "quote": "Lithium-Nickel-Kobalt-Mangan-Oxide"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Lithium-Nickel-Kobalt-Mangan-Oxide",
+        "cas": "182442-95-1",
+        "pctMin": 20,
+        "pctMax": 50
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Lithium-Nickel-Kobalt-Mangan-Oxide"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Aluminium",
+        "cas": "7429-90-5",
+        "pctMin": 2,
+        "pctMax": 10
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "7429-90-5"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Kohlenstoff",
+        "cas": "7440-44-0",
+        "pctMin": 10,
+        "pctMax": 30
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Kohlenstoff"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Kupfer",
+        "cas": "7440-50-8",
+        "pctMin": 2,
+        "pctMax": 10
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Kupfer"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Polyvinylidenfluorid (PVDF)",
+        "cas": "24937-79-9",
+        "pctMin": null,
+        "pctMax": 5
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Polyvinylidenfluorid (PVDF)"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Lithiumhexafluorophosphat",
+        "cas": "21324-40-3",
+        "pctMin": 10,
+        "pctMax": 20
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Lithiumhexafluorophosphat"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Polypropylène",
+        "cas": "9003-07-0",
+        "pctMin": 1,
+        "pctMax": 2
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Polypropylène"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Carboxymethylcellulose",
+        "cas": "9004-32-4",
+        "pctMin": 0.1,
+        "pctMax": 0.5
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Carboxymethylcellulose"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Ethylencarbonat",
+        "cas": "96-49-1",
+        "pctMin": 1,
+        "pctMax": 2
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Ethylencarbonat"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Dimethylencarbonat",
+        "cas": "616-38-6",
+        "pctMin": 1,
+        "pctMax": 2
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Dimethylencarbonat"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Styrol-Butadien-Kautschuk (SBR)",
+        "cas": "9003-55-8",
+        "pctMin": null,
+        "pctMax": 1
+      },
+      "unit": "%",
+      "scope": "pack",
+      "page": 2,
+      "quote": "Styrol-Butadien-Kautschuk (SBR)"
+    },
+    {
+      "fieldId": "extinguishing_agent",
+      "value": [
+        "Wasser",
+        "CO2"
+      ],
+      "unit": null,
+      "scope": "pack",
+      "page": 4,
+      "quote": "Löschmittel: Wasser, CO2"
+    },
+    {
+      "fieldId": "un_number",
+      "value": "UN3480",
+      "unit": null,
+      "scope": "pack",
+      "page": 8,
+      "quote": "UN-Nummer: 3480 & 3481 & 3171"
+    },
+    {
+      "fieldId": "un_number",
+      "value": "UN3481",
+      "unit": null,
+      "scope": "pack",
+      "page": 8,
+      "quote": "UN-Nummer: 3480 & 3481 & 3171"
+    },
+    {
+      "fieldId": "un_number",
+      "value": "UN3171",
+      "unit": null,
+      "scope": "pack",
+      "page": 8,
+      "quote": "UN-Nummer: 3480 & 3481 & 3171"
+    },
+    {
+      "fieldId": "test_report_ref",
+      "value": "19PNS11019809011",
+      "unit": null,
+      "scope": "pack",
+      "page": 8,
+      "quote": "(Bericht Nr.: 19PNS11019809011)"
+    },
+    {
+      "fieldId": "disposal_advice",
+      "value": "bury the discharged battery (die entladene Batterie zu vergraben)",
+      "unit": null,
+      "scope": "pack",
+      "page": 5,
+      "quote": "Lithium im Akku zu verbrauchen und die entladene Batterie zu vergraben."
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US OSHA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz über Sicherheit und Gesundheit am Arbeitsplatz (OSHA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US TSCA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz zur Kontrolle toxischer Stoffe (TSCA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US CPSA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz über die Sicherheit von Verbraucherprodukten (CPSA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US FEPCA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Bundesumweltschutzgesetz (FEPCA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US OPA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetzt zur Kontroller der Verschmutzung der Umwelt mit Öl (OPA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US SARA Title III",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz zur Änderung und Neugenehmigung des Superfund-Gesetzes, Titel III"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US RCRA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz über die Erhaltung und Rückgewinnung von Ressourcen (RCRA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US CWA",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Gesetz über die Sicherheit des Trinkwassers (CWA)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "California Proposition 65",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Kalifornischer Gesetzesvorschlag 65"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US CFR",
+      "unit": null,
+      "scope": "unknown",
+      "page": 9,
+      "quote": "Bundesverordnungsbuch (CFR)"
+    }
+  ],
+  "expectFlags": [
+    "R002",
+    "R003"
+  ]
+}

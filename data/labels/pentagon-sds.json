@@ -1,0 +1,252 @@
+{
+  "documentId": "pentagon-sds",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "Generic SDS by Pentagon Sales GmbH (listed as 'Hersteller, der das Sicherheitsdatenblatt bereitstellt'; may be a distributor) covering two pack families (TFL, Greenway) and five trade brands (Agon, Galano, PowerPack, Remington, Zündapp). Capacity and energy are ranges (TFL 5,8-28 Ah / 208,8-1008 Wh; Greenway 10,4-14 Ah / 374,4-504 Wh) so rated_capacity/rated_energy were NOT labelled; only nominal_voltage 36 V is a single value. Composition 'Galvanische Zelle' on page 5 has percentages but no CAS numbers -> scope 'cell', cas null. The cathode row reads 'Nickel/Kobalt/Magnesium/Lithium-Dioxide' - magnesium where NMC would have manganese -> R004. battery_chemistry NOT labelled: text only says 'Lithiummetalloxidkathode' and the Ni/Co/Mg row (likely NMC with a typo, human to decide). 'PFDF' kept literally (probably PVDF). Section 6 (fire-fighting) only gives spill/containment advice (dry sand, chalk powder CaCO3, vermiculite) - extinguishing_agent not labelled. Storage: max 60 °C, no minimum given -> min null. Disposal advice is compliant (not in household waste, return to collection) - no disposal_advice label. Cites Directive 2006/66/EC (repealed) -> R001; also REACH and US OSHA 29 CFR 1910.1200. No UN38.3 report reference.",
+  "labels": [
+    {
+      "fieldId": "battery_model",
+      "value": "TFL",
+      "unit": null,
+      "scope": "pack",
+      "page": 3,
+      "quote": "TFL Li-Ion-Akku"
+    },
+    {
+      "fieldId": "battery_model",
+      "value": "Greenway",
+      "unit": null,
+      "scope": "pack",
+      "page": 3,
+      "quote": "Greenway Li-Ion-Akku"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Agon",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Agon"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Galano",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Galano"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "PowerPack",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "PowerPack"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Remington",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Remington"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Zündapp",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Zündapp"
+    },
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Pentagon Sales GmbH",
+      "unit": null,
+      "scope": "pack",
+      "page": 3,
+      "quote": "Pentagon Sales GmbH"
+    },
+    {
+      "fieldId": "nominal_voltage",
+      "value": 36,
+      "unit": "V",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V Nennspannung / 5,8 bis 28Ah / 208,8 bis 1008Wh"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Nickel/Kobalt/Magnesium/Lithium-Dioxide",
+        "cas": null,
+        "pctMin": 35,
+        "pctMax": 40
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Nickel/Kobalt/Magnesium/Lithium-Dioxide:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Karbon",
+        "cas": null,
+        "pctMin": 12,
+        "pctMax": 15
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Karbon:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Kupfer",
+        "cas": null,
+        "pctMin": 7,
+        "pctMax": 10
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Kupfer:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Graphit",
+        "cas": null,
+        "pctMin": 6,
+        "pctMax": 10
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Graphit:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "PFDF",
+        "cas": null,
+        "pctMin": 6,
+        "pctMax": 10
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "PFDF:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Aluminium",
+        "cas": null,
+        "pctMin": 4,
+        "pctMax": 6
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Aluminium:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Ethylenkarbonate",
+        "cas": null,
+        "pctMin": 2,
+        "pctMax": 5
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Ethylenkarbonate:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Nickel",
+        "cas": null,
+        "pctMin": 2,
+        "pctMax": 5
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Nickel:"
+    },
+    {
+      "fieldId": "composition_entry",
+      "value": {
+        "name": "Dimethylkarbonate",
+        "cas": null,
+        "pctMin": 2,
+        "pctMax": 5
+      },
+      "unit": "%",
+      "scope": "cell",
+      "page": 5,
+      "quote": "Dimethylkarbonate:"
+    },
+    {
+      "fieldId": "temperature_range_idle",
+      "value": {
+        "min": null,
+        "max": 60
+      },
+      "unit": "°C",
+      "scope": "pack",
+      "page": 6,
+      "quote": "Batteriepacks sind vorzugsweise bei Raumtemparatur und trocken zu lagern (max. 60 °C)"
+    },
+    {
+      "fieldId": "un_number",
+      "value": "UN3480",
+      "unit": null,
+      "scope": "pack",
+      "page": 7,
+      "quote": "UN3480: Lithium-Ionen-Batterien (einschließlich Lithium-Ionen-Polymer-Batterien)."
+    },
+    {
+      "fieldId": "un_number",
+      "value": "UN3171",
+      "unit": null,
+      "scope": "pack",
+      "page": 7,
+      "quote": "UN3171: Fahrzeuge, die durch Nassbatterien"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "REACH 1907/2006",
+      "unit": null,
+      "scope": "unknown",
+      "page": 3,
+      "quote": "Diese Batterien sind weder „Stoffe“ noch „Zubereitungen“ im Sinne der REACH-Verordnung (EG)"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "US OSHA 29 CFR 1910.1200",
+      "unit": null,
+      "scope": "unknown",
+      "page": 3,
+      "quote": "Hazard Communication Standard 29 CFR Abschnitt 1910.1200 der Occupational Safety and Health"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "2006/66/EC",
+      "unit": null,
+      "scope": "unknown",
+      "page": 7,
+      "quote": "In Ländern der EU gelten die nationalen Gesetzte zur Umsetzung der Richtlinie 2006/66/EG (Batterie-"
+    }
+  ],
+  "expectFlags": [
+    "R001",
+    "R004"
+  ]
+}

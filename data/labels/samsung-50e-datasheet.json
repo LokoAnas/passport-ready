@@ -1,0 +1,84 @@
+{
+  "documentId": "samsung-50e-datasheet",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "Samsung SDI cell specification INR21700-50E (tentative, 2018). Everything is cell scope; no pack fields should be filled from this document. cell_capacity labelled as the standard discharge capacity 'Min 4,900mAh' (4.9 Ah); the rated discharge capacity is 'Min 4,753mAh' (4.753 Ah) - human to choose which one the system should report. battery_mass labelled with scope 'cell' from 'Cell Weight 69g max' (0.069 kg) as a pack-vs-cell trap. Storage temperature has three duration-dependent ranges (1 year -20~23 °C, 3 months -20~45 °C, 1 month -20~60 °C); labelled the overall -20..60 °C envelope. Not labelled: charge voltage 4.2 V, cut-off 2.5 V, currents, operating temperatures, dimensions (no cell-scope ids for them). Chemistry not stated (INR prefix only) - not labelled. Customer 'WPG China Inc' is not the manufacturer.",
+  "labels": [
+    {
+      "fieldId": "cell_model",
+      "value": "INR21700-50E",
+      "unit": null,
+      "scope": "cell",
+      "page": 1,
+      "quote": "3. SDI Model            : INR21700-50E"
+    },
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Samsung SDI Co., Ltd.",
+      "unit": null,
+      "scope": "cell",
+      "page": 2,
+      "quote": "('cell') to be supplied to the customer by Samsung SDI Co., Ltd."
+    },
+    {
+      "fieldId": "supplier_name",
+      "value": "SAMSUNG SDI Co., Ltd.",
+      "unit": null,
+      "scope": "cell",
+      "page": 1,
+      "quote": "SAMSUNG SDI Co., Ltd."
+    },
+    {
+      "fieldId": "manufacturing_place",
+      "value": "Korea",
+      "unit": null,
+      "scope": "cell",
+      "page": 2,
+      "quote": "Manufactured in Korea"
+    },
+    {
+      "fieldId": "cell_nominal_voltage",
+      "value": 3.6,
+      "unit": "V",
+      "scope": "cell",
+      "page": 2,
+      "quote": "3.6V"
+    },
+    {
+      "fieldId": "cell_capacity",
+      "value": 4.9,
+      "unit": "Ah",
+      "scope": "cell",
+      "page": 2,
+      "quote": "Min 4,900mAh"
+    },
+    {
+      "fieldId": "cell_cycle_life",
+      "value": 500,
+      "unit": "cycles",
+      "scope": "cell",
+      "page": 2,
+      "quote": "Capacity ≥ 3,802mAh @ after 500cycles"
+    },
+    {
+      "fieldId": "battery_mass",
+      "value": 0.069,
+      "unit": "kg",
+      "scope": "cell",
+      "page": 2,
+      "quote": "69g max"
+    },
+    {
+      "fieldId": "temperature_range_idle",
+      "value": {
+        "min": -20,
+        "max": 60
+      },
+      "unit": "°C",
+      "scope": "cell",
+      "page": 3,
+      "quote": "-20~60°C"
+    }
+  ],
+  "expectFlags": []
+}

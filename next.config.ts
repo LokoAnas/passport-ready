@@ -1,9 +1,13 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  /* config options here */
   cacheComponents: true,
   partialPrefetching: true,
+  // mupdf ships WASM + top-level await; keep it out of the server bundle.
+  serverExternalPackages: ["mupdf"],
+  outputFileTracingIncludes: {
+    "/api/**": ["./data/manifest.json", "./data/cassettes/**"],
+  },
   turbopack: {
     rules: {
       "*.css": {

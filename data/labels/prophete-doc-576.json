@@ -1,0 +1,83 @@
+{
+  "documentId": "prophete-doc-576",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "One-page German EU Declaration of Conformity (Konformitätserklärung) by Prophete in Moving GmbH, dated 02.01.2024. Cites only 2014/30/EU (EMC) and 2011/65/EU (RoHS II); standard EN 15194:2017 and 'UN 38.3 Rev 6.1' are standards/test manuals, not labelled as legislation. Does not cite Regulation (EU) 2023/1542 -> R007. battery_model taken from the 'Artikel-Nr.' block ('Akku SideClick AEG'); the numeric part '300715/ 7608' labelled as article_number literally. Prophete in Moving GmbH is the DoC issuer/brand owner; the actual cell/pack maker is not named. Rheda-Wiedenbrück is the place of issue, not manufacturing_place (not labelled).",
+  "labels": [
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Prophete in Moving GmbH",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Prophete in Moving GmbH"
+    },
+    {
+      "fieldId": "brand_name",
+      "value": "Prophete",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Prophete"
+    },
+    {
+      "fieldId": "battery_model",
+      "value": "Akku SideClick AEG",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Akku SideClick AEG,"
+    },
+    {
+      "fieldId": "article_number",
+      "value": "300715/ 7608",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "(300715/ 7608)"
+    },
+    {
+      "fieldId": "nominal_voltage",
+      "value": 36,
+      "unit": "V",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V/16,0Ah/576Wh, CAN V2.5,"
+    },
+    {
+      "fieldId": "rated_capacity",
+      "value": 16,
+      "unit": "Ah",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V/16,0Ah/576Wh, CAN V2.5,"
+    },
+    {
+      "fieldId": "rated_energy",
+      "value": 576,
+      "unit": "Wh",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V/16,0Ah/576Wh, CAN V2.5,"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "2014/30/EU",
+      "unit": null,
+      "scope": "unknown",
+      "page": 1,
+      "quote": "2014/30/EU"
+    },
+    {
+      "fieldId": "cited_legislation",
+      "value": "2011/65/EU",
+      "unit": null,
+      "scope": "unknown",
+      "page": 1,
+      "quote": "2011/65/EU"
+    }
+  ],
+  "expectFlags": [
+    "R007"
+  ]
+}

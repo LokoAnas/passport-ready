@@ -1,0 +1,73 @@
+{
+  "documentId": "segway-max-g2-un383",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "Bilingual (zh/en) UN38.3 test summary from CCIC Southern Testing for pack NEE1006-M by Huizhou Desay Battery Co., Ltd. The text never mentions Segway or 'Max G2' (only the doc id does). 36V/15300mAh -> 15.3 Ah; rated energy 551 Wh (note 36 x 15.3 = 550.8). Mass is 'approximately 3.50 kg' (大约). test_report_ref = UN38.3 Rep No. SET2019-04288; the summary itself has Profile No. SET2019-16784 (not labelled). Test standard: UN Manual of Tests and Criteria Rev.6, 38.3. No chemistry, UN number, composition, legislation or storage temperature given. manufacturing_place from the manufacturer address.",
+  "labels": [
+    {
+      "fieldId": "battery_model",
+      "value": "NEE1006-M",
+      "unit": null,
+      "scope": "pack",
+      "page": 2,
+      "quote": "NEE1006-M"
+    },
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Huizhou Desay Battery Co., Ltd",
+      "unit": null,
+      "scope": "pack",
+      "page": 2,
+      "quote": "Huizhou Desay Battery Co., Ltd"
+    },
+    {
+      "fieldId": "manufacturing_place",
+      "value": "Huizhou, Guangdong, China",
+      "unit": null,
+      "scope": "pack",
+      "page": 2,
+      "quote": "No.15 Zone, Zhongkai Hi-Tech Development Zone, Huizhou,Guangdong, P.R. China China"
+    },
+    {
+      "fieldId": "nominal_voltage",
+      "value": 36,
+      "unit": "V",
+      "scope": "pack",
+      "page": 2,
+      "quote": "36V/15300mAh"
+    },
+    {
+      "fieldId": "rated_capacity",
+      "value": 15.3,
+      "unit": "Ah",
+      "scope": "pack",
+      "page": 2,
+      "quote": "36V/15300mAh"
+    },
+    {
+      "fieldId": "rated_energy",
+      "value": 551,
+      "unit": "Wh",
+      "scope": "pack",
+      "page": 2,
+      "quote": "551Wh"
+    },
+    {
+      "fieldId": "battery_mass",
+      "value": 3.5,
+      "unit": "kg",
+      "scope": "pack",
+      "page": 2,
+      "quote": "大约3.50kg"
+    },
+    {
+      "fieldId": "test_report_ref",
+      "value": "SET2019-04288",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "UN38.3 Rep No. : SET2019-04288"
+    }
+  ],
+  "expectFlags": []
+}

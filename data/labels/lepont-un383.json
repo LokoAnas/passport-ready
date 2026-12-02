@@ -1,0 +1,73 @@
+{
+  "documentId": "lepont-un383",
+  "status": "draft",
+  "labelledBy": "claude-draft",
+  "notes": "Bilingual UN38.3 test summary by Dongguan Lepont Testing (report LP24070263C01-01, issued 2024-08-21) for pack YT30197X-C-ZNB. Manufacturer and factory: Spard New Energy Co., Ltd (Zhongshan, Guangdong, China). The applicant Suzhou Caulfield Intelligent Technology Co., Ltd. is not the manufacturer (not labelled; may be the brand/importer). Test standard UN Manual of Tests and Criteria Rev.8, 38.3. No chemistry, UN number, composition, legislation or storage temperature given.",
+  "labels": [
+    {
+      "fieldId": "battery_model",
+      "value": "YT30197X-C-ZNB",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "YT30197X-C-ZNB"
+    },
+    {
+      "fieldId": "nominal_voltage",
+      "value": 36,
+      "unit": "V",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V, 6.4Ah, 230.4Wh"
+    },
+    {
+      "fieldId": "rated_capacity",
+      "value": 6.4,
+      "unit": "Ah",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V, 6.4Ah, 230.4Wh"
+    },
+    {
+      "fieldId": "rated_energy",
+      "value": 230.4,
+      "unit": "Wh",
+      "scope": "pack",
+      "page": 1,
+      "quote": "36V, 6.4Ah, 230.4Wh"
+    },
+    {
+      "fieldId": "battery_mass",
+      "value": 1.59,
+      "unit": "kg",
+      "scope": "pack",
+      "page": 1,
+      "quote": "1.59kg"
+    },
+    {
+      "fieldId": "manufacturer_identification",
+      "value": "Spard New Energy Co., Ltd",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Spard New Energy Co., Ltd"
+    },
+    {
+      "fieldId": "manufacturing_place",
+      "value": "Zhongshan, Guangdong, China",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "chinese medicine City, Nanlang Town, Zhongshan City, Guangdong Province,"
+    },
+    {
+      "fieldId": "test_report_ref",
+      "value": "LP24070263C01-01",
+      "unit": null,
+      "scope": "pack",
+      "page": 1,
+      "quote": "Report No./报告编号：LP24070263C01-01"
+    }
+  ],
+  "expectFlags": []
+}

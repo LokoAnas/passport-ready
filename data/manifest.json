@@ -1,0 +1,19 @@
+{
+  "description": "Real public documents used for the demo and the eval test set (requirements doc, Appendix). Fetched by `npm run dataset:fetch` into data/public/. sha256 is recorded in data/manifest.lock.json on first fetch.",
+  "documents": [
+    { "id": "prophete-greenway-sds", "title": "Prophete 576 Wh safety data sheet (Greenway)", "url": "https://image.hagebau.de/pdf/1000000000577692.pdf", "supplier": "Dongguan Greenway Battery", "brand": "Prophete", "docType": "sds", "testSet": true, "demo": "brand-a", "expectFlags": ["R003", "R002"] },
+    { "id": "pentagon-sds", "title": "Pentagon Sales multi-brand safety data sheet", "url": "https://cdn02.plentymarkets.com/4in9ikd3ipve/frontend/documents/manual/MSDS_Li-Ion_allg_DE.pdf", "supplier": "Greenway", "brand": "Zündapp / Pentagon Sales", "docType": "sds", "testSet": true, "demo": "network", "expectFlags": ["R001", "R004"] },
+    { "id": "prophete-doc-576", "title": "Prophete SideClick 576 Wh declaration of conformity", "url": "https://cdn.prophete.de/media/fd/d2/a9/1740387946/7608%20CE%20PIM%20Akku%20300715%207608.pdf", "supplier": null, "brand": "Prophete", "docType": "doc", "testSet": true, "demo": "brand-a", "expectFlags": ["R007"] },
+    { "id": "zuendapp-z801-sds", "title": "Zündapp Z801 safety data sheet", "url": "https://cdn02.plentymarkets.com/4in9ikd3ipve/frontend/documents/manual/SDS_Akku_Z801_36V_11_6Ah.pdf", "supplier": null, "brand": "Zündapp", "docType": "sds", "testSet": false, "demo": "network" },
+    { "id": "ebike-vision-sds", "title": "E-Bike Vision safety data sheet (DE/EN)", "url": "https://www.e-bike-vision.de/pdf/safety-data-sheet.pdf", "supplier": null, "brand": "E-Bike Vision", "docType": "sds", "testSet": false, "demo": "network" },
+    { "id": "segway-max-g2-un383", "title": "Segway-Ninebot Max G2 D UN38.3 summary (Desay)", "url": "https://asset.conrad.com/media10/add/160267/c1/-/en/002987773TS00/pruefungszusammenfassung-2987773-segway-ninebot-max-g2-d-e-scooter-li-ion-strassenzulassung-deutschland.pdf", "supplier": "Huizhou Desay Battery", "brand": "Segway-Ninebot", "docType": "un38_3", "testSet": true, "demo": "fleet" },
+    { "id": "segway-e22-sds", "title": "Segway E22 safety data sheet", "url": "https://support.segway.com/product_files/20230707034155_Material%20Safety%20Data%20Sheet%20-%20E22.pdf", "supplier": "Ninebot (Changzhou)", "brand": "Segway-Ninebot", "docType": "sds", "testSet": false, "demo": "fleet" },
+    { "id": "samsung-50e-datasheet", "title": "Samsung INR21700-50E cell datasheet", "url": "https://static.rapidonline.com/pdf/10-5180_v1.pdf", "supplier": "Samsung SDI", "brand": null, "docType": "cell_datasheet", "testSet": true, "demo": "network", "expectFlags": [] },
+    { "id": "samsung-50e-sds", "title": "Samsung 50E safety data sheet", "url": "https://www.18650batterystore.com/cdn/shop/files/Samsung-50E-21700-SDS.pdf", "supplier": "Samsung SDI", "brand": null, "docType": "sds", "testSet": false, "demo": "network" },
+    { "id": "lepont-un383", "title": "Lepont bilingual UN38.3 summary (ZH/EN)", "url": "https://e-snapngo.com/wp-content/uploads/2024/09/UN38.3-Test-summary-%EF%BC%88%E6%B5%8B%E8%AF%95%E6%A6%82%E8%A6%81%E7%AC%AC8%E7%89%88%EF%BC%89.pdf", "supplier": "Lepont", "brand": null, "docType": "un38_3", "testSet": true, "demo": "stress" }
+  ],
+  "references": [
+    { "id": "commission-guidance", "title": "Commission guidance: data points by category (target schema, check for v4)", "url": "https://single-market-economy.ec.europa.eu/document/download/cd1e5e6c-4a4a-4b99-995a-49eb6916187e_en?filename=Digital+Batteries+Passport+-+data+point+by+category.pdf" },
+    { "id": "aopl-template", "title": "71-field Excel template (AOPL)", "url": "https://aopl.tech/blog/eu-battery-passport-2027-what-makers-and-exporters-need-by-18-february" }
+  ]
+}
