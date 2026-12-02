@@ -79,7 +79,20 @@ export const scoutAgent = defineAgent({
     }
     const seen = new Set(curated.map((c) => c.url));
     const pdfs = hits.filter((h) => /^https:\/\//.test(h.url) && /\.pdf($|\?)/i.test(h.url) && !seen.has(h.url) && (seen.add(h.url), true));
-    let found = pdfs.map((h) => ({ url: h.url, title: h.title, docTypeGuess: guessType(`${h.title} ${h.url}`), score: 0.5, reason: "search hit", source: "tavily" as const }));
+    // Deterministic relevance (used as-is when no LLM): is the supplier named, and is it about a battery?
+    const nameRe = new RegExp(`\\b${supplierName.trim().replace(/[.*+?^${}()|[\]\\]/g, "\\$&").replace(/\s+/g, "\\s*")}`, "i");
+    const heuristic = (h: RawHit) => {
+      const named = nameRe.test(`${h.title} ${h.url}`) ? 1 : nameRe.test(h.content) ? 0.7 : 0;
+      const battery = /li(thium)?[- ]?ion|akku|battery|batterie|电池|cell/i.test(`${h.title} ${h.content}`) ? 1 : 0;
+      const typed = guessType(`${h.title} ${h.url} ${h.content.slice(0, 300)}`) !== "unknown" ? 1 : 0;
+      return Math.round((0.15 + 0.5 * named + 0.2 * battery + 0.15 * typed) * 100) / 100;
+    };
+    let found = pdfs
+      .map((h) => {
+        const score = heuristic(h);
+        return { url: h.url, title: h.title, docTypeGuess: guessType(`${h.title} ${h.url} ${h.content.slice(0, 300)}`), score, reason: score >= 0.6 ? `names "${supplierName}"` : `does not name "${supplierName}"`, source: "tavily" as const };
+      })
+      .filter((c) => c.score >= 0.4 || c.reason.startsWith("names"));
 
     if (pdfs.length) {
       const llm = await ctx.llm({
