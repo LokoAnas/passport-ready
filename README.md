@@ -1,85 +1,99 @@
 # PassReady
 
-**Supplier PDFs in, EU battery passport out.** Built for Accel AI Innovate Berlin (2 Dec 2026).
+**Supplier PDFs in. EU battery passport out.**
 
-A brand that imports e-bike batteries drops in the supplier's safety data sheet, UN 38.3 report and declaration of conformity. Nine NVIDIA Nemotron agents fill the LMT battery passport (Regulation (EU) 2023/1542):
-- every value shows its source page and quote;
-- errors the supplier shipped are flagged (repealed directive cited, "bury the battery" disposal advice, magnesium instead of manganese, a DoC without 2023/1542);
-- a precise request for the missing data is drafted in English, Chinese and German.
+**Live demo:** https://passport-ready-six.vercel.app · **Benchmark:** https://passport-ready-six.vercel.app/benchmarks
 
-Public supplier documents join a shared network. The next brand buying the same pack types the supplier name and one invoice line and starts pre-filled.
+---
 
-## Run it (no keys needed)
+## The problem
+
+From **18 February 2027**, every battery in an e-bike, e-scooter or other light vehicle sold in the EU needs a digital **battery passport** (Regulation (EU) 2023/1542, Art. 77). No passport, no sale.
+
+The brands and importers who must publish it are stuck:
+
+- **They don't know the fields.** The Commission's LMT list has 63 data points; 51 apply to a typical pack. Which ones, who owns them and who may see them is nowhere in one place.
+- **The data is buried in supplier PDFs.** Safety data sheets, UN 38.3 test reports and declarations of conformity, often in Chinese and English, often scanned, sometimes wrong.
+- **Every brand chases the same supplier.** Ten brands buying one pack send ten emails asking for the same numbers.
+
+Today that means spreadsheets, email threads and consultants, again for every new battery model and every supplier change.
+
+## What PassReady does
+
+A brand drops in the supplier's documents. PassReady returns a finished, checked passport:
+
+- **Every value has proof.** Each field shows the document, page and quote it came from, highlighted on the page itself. No quote, no value: a gap, never a guess.
+- **Supplier errors are caught.** A repealed directive cited, unsafe "bury the battery" disposal advice, magnesium written for manganese, a declaration that never mentions 2023/1542: all flagged before anything is published.
+- **Missing data gets chased.** One precise request goes to the supplier in **English, Chinese and German**. Their reply is read straight back into the passport.
+- **One QR code per battery.** A packing list turns the model passport into a public page for every serial number.
+
+## The network effect
+
+PassReady sits between suppliers and brands. Public supplier documents are read once and join a shared network. The next brand buying the same pack types the supplier's name and one invoice line and **starts pre-filled, in about 5 seconds** in our demo.
+
+Suppliers answer once. Each new brand makes the next passport faster and cheaper. Private uploads never leave the brand's own account.
+
+## Try the demo
+
+Open the [live demo](https://passport-ready-six.vercel.app) and click **Run the two-brand demo**:
+
+1. **Brand A** uploads three supplier PDFs. The agents read every page, fill the passport, flag the supplier's mistakes and draft the request for what's missing.
+2. **Brand B** buys the same battery pack and starts pre-filled from the network.
+
+The landing page also shows a real passport you can flip through, how the agents work together, and the benchmark numbers.
+
+## Measured, not claimed
+
+We ran the same tasks on 9 real supplier PDFs with 94 hand-labelled values, comparing Nemotron with Claude, GPT and a no-AI baseline. All results are on the [Benchmarks page](https://passport-ready-six.vercel.app/benchmarks).
+
+- **Values found:** Nemotron 3.5 Super VL 71%, same as Claude Opus 5.5 and GPT-6.2 Astra (71%); no-AI rules 53%
+- **Scanned, image-only pages:** Nemotron 80%, Claude and GPT 84%, rules 0%
+- **Planted supplier errors caught:** 2 of 2 on every model
+- **Cost per passport:** Nemotron **$0.10**, Claude $0.35, GPT $0.59: flagship accuracy at a third of the cost
+
+## Responsible by design
+
+- **Evidence or nothing:** a value without a verified quote stays an open gap.
+- **Humans stay in charge:** flagged items need review, and any value can be checked against its page, corrected or re-requested. The brand stays the legal signer.
+- **Privacy:** only business compliance documents are stored, no consumer personal data. Only documents that are already public join the shared network.
+- **Honest gaps:** carbon footprint, due diligence and recycled content are still deferred by the Commission. They are shown as such, never invented.
+
+## How it works
+
+Nine agents, all running on **NVIDIA Nemotron 3.5 Super VL** on **Nebius Token Factory**, work as one pipeline:
+
+| Step | Agents | What they do |
+| --- | --- | --- |
+| Find & read | Scout, Intake, Reader, Resolver | Find public supplier documents, classify them, read every page (text or image), link them to the right pack |
+| Decide & check | Mapper, Validator | One value per field with its source; flag wrong, outdated or unsafe statements |
+| Close gaps & share | Gap Analyst, Chase Writer, Curator | List what's missing, write the supplier request, share public documents with the network |
+
+Nemotron reads the page image as well as the text, which is what makes scanned supplier PDFs usable. If no model is available, every agent falls back to deterministic rules, so the app still works.
+
+---
+
+## For developers
 
 ```bash
 npm install
-npm run dataset:fetch      # public PDFs → data/public/
-npm run dev                # http://localhost:3000/demo
+npm run dataset:fetch   # public supplier PDFs → data/public/
+npm run dev             # http://localhost:3000
 ```
 
-Without keys every service runs in **mock mode**:
-- agents use deterministic extractors and rules;
-- data lives in `.data/store.json`;
-- email is marked sent;
-- the registry submission is a labelled mock.
+The app runs with no API keys: agents fall back to rules and data is stored in a local JSON file. Copy `.env.example` to `.env.local` to go live:
+- **AI:** `NEBIUS_API_KEY`. Claude and GPT keys are optional and used for benchmark comparison.
+- **Database:** Supabase keys.
+- **Web search:** `TAVILY_API_KEY`.
 
-The header badges show what is live.
+`npm run doctor` shows which services are live and what to fix.
 
-## On-site checklist (when credentials arrive)
+Useful commands:
+- `npm test`, `npm run typecheck`, `npm run lint`
+- `npm run bench` runs the model benchmark and saves the results to `/benchmarks`.
+- `npm run eval` measures accuracy against the hand-labelled PDFs.
 
-1. `cp .env.example .env.local` and paste what you have:
-   - **Nebius:** `NEBIUS_API_KEY` (Token Factory → API keys).
-   - **Supabase:** `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, `SUPABASE_SERVICE_ROLE_KEY`.
-   - **Tavily:** `TAVILY_API_KEY`.
-   - **Optional:** `N8N_WEBHOOK_URL`, plus a 24+ char `WEBHOOK_SECRET`.
-2. `npm run doctor`
-   - Lists models and probes each Nemotron role for JSON output, `json_schema` support and image input.
-   - Recommends `LLM_JSON_MODE`.
-   - Pings Supabase and the storage bucket, and runs one Tavily search.
-   - Fix anything ❌. If a model id moved, the doctor prints the available Nemotron ids.
-3. Supabase:
-   ```bash
-   npx supabase link --project-ref <ref>
-   npm run db:push
-   ```
-   Creates the tables, RLS, the realtime publication and the `passready` bucket. Re-run `npm run doctor`.
-4. `npm run record` — runs the full demo story live and writes every LLM response to `data/cassettes/`. That gives the offline safety net: `DEMO_REPLAY=1`.
-5. `npm run eval -- --prefill`
-   - Reports accuracy and source-page match against `data/labels/`, plus the network pre-fill count, cost and seconds per document.
-   - Tune the prompts in `src/agents/reader/prompt.ts` until accuracy is ≥ 90 %.
-6. Vercel:
-   ```bash
-   vercel link
-   ```
-   Add the same env vars, then set `NEXT_PUBLIC_APP_URL` to the deployment URL so QR codes scan from a phone. Deploy with `vercel --prod`.
-   On Vercel the JSON store would live in ephemeral `/tmp`, so use Supabase there.
+Built with Next.js 16, Supabase and Vercel. The field catalog lives in `src/domain/fields/lmt-v4.ts`, the agents in `src/agents/`, and the pipeline in `src/orchestrator/`.
 
-The labels in `data/labels/` are **drafts** (`"status": "draft"`). Confirm them against the PDFs before quoting accuracy numbers.
+**Limits:** field definitions follow the LMT v4 list but are marked unverified until checked against the Commission text. State-of-health values wait for a battery-management-system feed. Registry submission is a labelled mock.
 
-## Model providers and benchmark
-
-Agents ask for a role (fast, vision, judge), never a model id. The provider comes from `LLM_PROVIDER`: Nemotron on Nebius Token Factory, Claude or GPT. With `auto`, the first provider that has a key is used, in the order nebius → anthropic → openai.
-
-`npm run bench` runs the same agent tasks on every configured provider plus a rules-only baseline, in parallel, against the hand-labelled PDFs. Results appear on `/benchmarks`:
-- **Reader:** label recall and correct source page.
-- **Validator judge:** planted errors caught.
-- **Chase Writer:** framing and back-translation checks.
-- **Curator:** pre-fill matching, including a no-match trap.
-- **For every contender:** measured cost and time per passport.
-
-## Architecture
-
-| Layer | What |
-| --- | --- |
-| `src/domain` | Field catalog (LMT v4, 63 rows, 51 applicable), units, chemistry/CAS, extractors, 11 Validator rules. Pure, unit-tested. |
-| `src/agents` | Scout, Intake, Reader, Resolver, Mapper, Validator, Gap Analyst, Chase Writer, Curator. All built on one kit: zod in/out, evidence or nothing, heuristic fallback, telemetry. |
-| `src/lib/llm` | Nebius client: json_schema → json_object → prompt negotiation, `<think>` stripping, one repair round, retries, model fallback chain, cache, cassettes, cost per call. |
-| `src/orchestrator` | Deterministic state machine: render → intake → read (per page, parallel) → resolve → publish → map → validate → gaps → chase. Loop 1: supplier replies re-enter at the Reader. Loop 2: public facts pre-fill the next brand. |
-| `supabase/` | Postgres schema, RLS for three data tiers (network / private / supplier-claimed), append-only audit log, storage bucket. |
-| `src/app` | `/demo` split screen, `/brand/[org]/models/[id]` passport workspace, `/network`, `/p/[uid]` public passport (QR target), JSON API under `/api`. |
-
-## Honest limits
-- Field definitions follow the LMT v4 list but are marked unverified until checked against the Commission text.
-- State of health rows wait for a BMS feed.
-- Carbon footprint, due diligence and recycled content are deferred by the Commission. They are shown as such, never invented.
-- Registry submission is a mock. The operator stays the legal signer.
+Built for Accel AI Innovate Berlin, December 2026.
