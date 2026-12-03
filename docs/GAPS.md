@@ -176,6 +176,29 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
 - **App today:** these fields are deferred, and the notes now say this.
 - **To do:** alert customers when a field becomes due, and watch for a FAQ update on data point 19.
 
+### P1 — Field states: what may be empty, and what blocks selling *(new)*
+- **Law / guidance:** on 18 Feb 2027 an empty field is legal only in three cases:
+  - **The government deferred it:** v4 says not to fill it yet. That covers carbon footprint (17–18, waiting for an implementing act), due diligence (19, 18 Aug 2028), recycled content (20–23, per Art. 8) and instructions for use (45, pending Omnibus VIII). Annex XIII can also gain fields later by delegated act (Art. 77(2)).
+  - **It fills during use:** cycles, negative events, operating conditions and the state-of-charge record (68–71). State-of-health values (62–66) and status (67) change over the battery's life, and FAQ Q8.7 lets offline e-bike batteries be updated at servicing.
+  - **It doesn't apply:** "if applicable" fields such as the Cd/Pb symbol (42) or the warranty (35).
+
+  A mandatory field that is empty because the brand or supplier didn't deliver is **not** allowed. The passport must be "accurate, complete and up to date" at placing on the market (Art. 77(4)), so the battery shouldn't be sold.
+- **What PassReady should show:** every field in one of five states.
+
+  | State | Meaning | In the app today |
+  |---|---|---|
+  | Required now | Must have a value before the battery is sold | ✅ `mandatory` in the catalog, `filled` / `gap` / `flagged` on the passport |
+  | Due later (with date) | Deferred by the Commission; becomes required on a date | ⚠️ Partial: `deferred` exists, but the date is only free text in `statusNote`. There is no machine-readable date and no reminder. |
+  | Filled during use | Empty at sale; filled or updated from BMS, service or status changes | ⚠️ Partial: `awaiting_bms` exists, but it doesn't separate fields required at sale (62–66) from "once in use" ones (68–71). There is no way to update a passport after sale. |
+  | Not applicable | Doesn't apply to this battery | ⚠️ Partial: `na` exists at catalog level only. The brand can't mark a conditional field (e.g. no Cd/Pb) as "doesn't apply", so it shows as a gap. |
+  | Missing, blocks selling | Required now and empty | ❌ Missing: `gap` exists, but nothing stops publishing. The mock registry submit blocks only on critical or error **flags**, not on empty mandatory fields. |
+- **To do:**
+  - Add a machine-readable `dueFrom` date (or "awaiting act") to deferred catalog rows. Show a countdown and send a reminder before each date.
+  - Add an `atPlacing` vs `inUse` marker to dynamic rows, and an update flow for sold batteries (BMS feed, service visit, status change).
+  - Let the brand mark conditional fields "not applicable" with a reason, stored in the audit log.
+  - Block registry submission and public publishing while any required-now field is empty, and list the blockers ("3 fields stop you from selling").
+- **Selling point:** "We tell you exactly which gaps stop you from selling, and we remind you when government fields become due."
+
 ### P1 — Per-battery values needed on day one *(new)*
 - **Guidance:** per FAQ Q4.2 and Q8.6, data points **51–60 and 67 must be filled when the battery is placed on the market**. Data points 68–71 (cycles, negative events, operating conditions, state-of-charge record) can stay empty until the battery is in use.
 - **Gap:** supplier PDFs rarely contain per-serial values for capacity fade, power fade, resistance increase or lifetime in years (52–60).
