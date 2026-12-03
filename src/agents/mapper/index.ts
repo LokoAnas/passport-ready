@@ -163,6 +163,12 @@ export const mapperAgent = defineAgent({
         case "battery_category":
           out.push({ ...empty(def.id, "filled"), value: "LMT battery", display: "LMT battery", provenance: "system", note: "Category of this product line" });
           continue;
+        case "unit_rated_capacity": {
+          // Guidance v4, data point 51: "Same as data point 11".
+          const model = out.find((r) => r.fieldId === "rated_capacity");
+          out.push(model?.status === "filled" ? { ...model, fieldId: def.id, provenance: "system", note: "Same as data point 11 (rated capacity of the model)" } : empty(def.id, "per_battery", "Same as data point 11 once rated capacity is known"));
+          continue;
+        }
         case "battery_status":
           out.push({ ...empty(def.id, "filled"), value: "original", display: "Original (at placing on the market)", provenance: "system" });
           continue;

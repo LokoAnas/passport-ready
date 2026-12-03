@@ -104,7 +104,7 @@ describe("catalog", () => {
     expect(new Set(ids).size).toBe(ids.length);
     const c = catalogCounts();
     expect(c.applicable).toBe(APPLICABLE_FIELDS.length);
-    expect(c.stateOfHealth).toBe(5);
+    expect(c.stateOfHealth).toBe(9); // v4 rows 62–66 and 68–71
     expect(c.total).toBe(c.mandatory + c.conditional + c.deferred + c.na);
   });
   it("routes SDS fields to the Reader", () => {

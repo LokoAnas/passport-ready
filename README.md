@@ -12,7 +12,7 @@ From **18 February 2027**, every battery in an e-bike, e-scooter or other light 
 
 The brands and importers who must publish it are stuck:
 
-- **They don't know the fields.** The Commission's LMT list has 63 data points; 51 apply to a typical pack. Which ones, who owns them and who may see them is nowhere in one place.
+- **They don't know the fields.** The Commission's guidance (v4, November 2026) lists 71 data points; 59 apply to an LMT battery. Which ones, who owns them and who may see them is nowhere in one place.
 - **The data is buried in supplier PDFs.** Safety data sheets, UN 38.3 test reports and declarations of conformity, often in Chinese and English, often scanned, sometimes wrong.
 - **Every brand chases the same supplier.** Ten brands buying one pack send ten emails asking for the same numbers.
 

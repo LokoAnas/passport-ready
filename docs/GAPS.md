@@ -5,13 +5,14 @@ What PassReady still lacks, as a product and as a business, measured against the
 - **Legal source:** [`docs/battery-regulation-2023-1542.md`](battery-regulation-2023-1542.md) (consolidated text, including the 2025 and 2026 amendments).
 - **Source labels:** each gap says where its source stands.
   - **Law:** read in the regulation text.
-  - **Guidance:** Commission guidance, non-binding.
+  - **Guidance:** Commission guidance, non-binding (guidance v4 PDF, FAQ, registry user and API guides, all read in full).
   - **To verify:** comes from secondary summaries; check against the original document.
+- **Updated 3 Dec 2026** after a source check of every "to verify" claim. Corrected items are marked *(corrected)*.
 
 ## The short version
 
-1. **The obligation is real and fixed.** From **18 February 2027**, every LMT battery placed on the EU market needs a passport, at any capacity (Art. 77(1)). No adopted law or open proposal moves this date. The battery classes and dates are confirmed; the rest of the field list is not.
-2. **The field list is not yet verified.** Our catalog has 63 fields. The Commission's guidance v4 (19 Nov 2026) has 71 data points, 59 of them to fill for LMT.
+1. **The obligation is real and fixed.** From **18 February 2027**, every LMT battery placed on the EU market needs a passport, at any capacity (Art. 77(1)). No adopted law or open proposal moves this date: the Council's Omnibus VIII mandate (doc. 11147/26) leaves Art. 77 untouched and keeps the QR code from 18 Feb 2027. Omnibus VIII does change LMT removability to module level, which affects the dismantling information (data point 48), not the date.
+2. **The field list now follows guidance v4** *(corrected)*. The catalog covers all 71 data points (59 to fill for LMT, 12 not), but no row has yet been checked by a person against the PDF.
 3. **The demo is not a real passport yet.** Four things are missing:
    - a standard battery identifier;
    - a machine-readable passport in the standard format;
@@ -26,23 +27,30 @@ What PassReady still lacks, as a product and as a business, measured against the
 
 Priority: **P0** blocks a real pilot · **P1** needed before the first paying customer · **P2** needed at scale.
 
-### P0 — Field catalog not verified against guidance v4
-- **Law / guidance:** Annex XIII lists the passport content. Guidance v4, *Digital Batteries Passport – data points by category* (19 Nov 2026, replaces v3.2):
-  - It has 71 numbered data points, each with a verdict per category: mandatory, optional, conditional, or "not to be filled as of February 2027".
-  - For LMT: **59 to fill, 12 not to fill**.
-  - v4 changed the following data points:
+### P1 — Field catalog: synced to guidance v4, human check still open *(corrected)*
+- **Guidance:** *Digital Batteries Passport – data points by category*, version 4 (19 Nov 2026; [PDF](https://single-market-economy.ec.europa.eu/document/download/cd1e5e6c-4a4a-4b99-995a-49eb6916187e_en?filename=Digital%20Batteries%20Passport%20-%20data%20point%20by%20category.pdf)). The PDF's URL stays the same across versions, so re-check it when a new version is announced.
+  - **Version history:** v4 calls its predecessor "version 3"; the file it replaced was labelled 3.2 (19 Oct 2026).
+  - **Structure:** 71 data points. Rows 1–2 cite Art. 77(3), rows 3–15 Annex VI Part A, and rows 16–71 Annex XIII.
+  - **For LMT:** **59 to fill** (48 mandatory, 11 conditional) and **12 not to fill** (16, 17–23, 25, 33, 45, 61).
+  - **v4 changes:**
     - 8: "Town" became "Locality";
     - 12: free text allowed;
     - 17–23 and 45: dates made precise;
-    - 43 and 47–50: linked documents, plus a field on their integrity.
-- **App today:**
-  - [`src/domain/fields/lmt-v4.ts`](../src/domain/fields/lmt-v4.ts) has **63 fields**: 47 mandatory, 4 conditional, 8 deferred, 4 n/a.
-  - It was built from third-party summaries, not the Commission PDF, and every field is `verified: false`.
-  - The README and the landing page say "63 data points; 51 apply". Those counts are probably stale.
-- **To do:**
-  - Get the v4 PDF and rebuild the catalog row by row: about 8 rows are missing, and each LMT verdict needs checking.
-  - Set `verified: true` only on rows that match.
-  - Fix the counts in the README, the site and the pitch.
+    - 43 and 47–50: web links plus a field on their integrity.
+  - **Unlisted change:** v4 also moved data point 19 (due diligence) to 18 Aug 2028 without listing it.
+- **Done (3 Dec 2026):** [`src/domain/fields/lmt-v4.ts`](../src/domain/fields/lmt-v4.ts) now has 73 entries covering all 71 rows (rows 7 and 38 have two entries each).
+  - **Added the 9 missing rows:** 52, 54, 56, 58, 60 and 68–71.
+  - **Renumbered:** rows 6–9 and the minimum/nominal voltages (26/27).
+  - **Row 38:** split into separate cell and pack resistance.
+  - **Row 42:** now the conditional Cd/Pb symbol.
+  - **Row 51:** now "same as data point 11", copied by the Mapper.
+  - **Notes:** corrected the stale field notes.
+  - **README:** now says "71 data points; 59 apply to an LMT battery".
+- **Still to do:**
+  - **Human check:** a person compares each row with the PDF and sets `verified: true`. The type now allows it. Start with rows 31–32 and 57–58, where the PDF table extracted messily.
+  - **Integrity values:** store one (a hash) next to each linked document (rows 43, 47–50).
+  - **Pitch deck:** the problem slide still says "51 of the 63 data points".
+  - **Demo data:** re-seed it so stored passports include the new rows.
 
 ### P0 — The battery identifier is not standard
 - **Law:** Art. 77(3) requires the QR code and the unique identifier to follow ISO/IEC 15459-1 to -6 or an equivalent. These standards need an issuing-agency prefix (for example GS1), so the identifier is globally unique and traceable to an issuer.
@@ -60,12 +68,14 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
   - transferable "without vendor lock-in".
 
   Art. 78(a) requires full interoperability with other EU product passports.
-- **To verify:** the summary of the registry act (Implementing Regulation (EU) 2026/1778) says the registry fetches the passport **as JSON from the identifier's URL** to validate it at upload.
+- **Confirmed** *(corrected)*: at upload the registry fetches the passport **as JSON from the identifier's URL**. If the passport can't be reached, the upload fails with `UPI_NOT_RESOLVABLE` (Implementing Reg. (EU) 2026/1778 Art. 8(7); Commission API guide). The Commission's Semantic Data Guide (30 Oct 2026) publishes battery JSON Schema and SHACL shapes, including an LMT sub-group.
+- **Format:** no data format is mandatory in law. JSON-LD is optional. The ESPR passport standards (EN 18216, EN 18219–18223) give presumption of conformity under ESPR, not under the Battery Regulation.
 - **App today:** `/p/[uid]` is an HTML page, and `/api/public/[uid]` returns our own JSON shape. Neither follows a standard data model.
 - **To do:**
-  - Export each passport in the Battery Pass / DIN DKE SPEC 99100 data model, aligned with the harmonised standards EN 18216 and EN 18219–18223.
-  - Serve it at the identifier's URL.
+  - Make the **Commission's battery JSON schema (LMT sub-group)** the primary export.
+  - Serve it over HTTPS at each battery's identifier URL.
   - Keep a versioned JSON per battery.
+  - Offer Battery Pass / DIN DKE SPEC 99100 as an optional mapping.
 
 ### P0 — Restricted fields: no access control, and the demo exposes them
 - **Law:** Art. 77(2) and Annex XIII define three access levels:
@@ -73,7 +83,14 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
   2. **Legitimate interest** (repairers, remanufacturers, second-life operators, recyclers, buyers) and the Commission: detailed composition, part numbers, dismantling and safety information, plus per-battery performance and state of health.
   3. **Notified bodies, market surveillance authorities and the Commission only:** **test reports proving compliance**, such as UN 38.3.
 
-  Art. 78(f) limits who can enter or change data. The implementing act that decides who counts as "legitimate interest" (Art. 77(9)) is late: it is a draft (Ares(2026)9814179) with a committee vote expected Dec 2026 or Jan 2027 *(to verify)*.
+  Art. 78(f) limits who can enter or change data.
+- **Access-rights act (Art. 77(9))** *(corrected)*: the act was due 18 Aug 2026 and is still a draft. It was consulted on Have Your Say (initiative 16473, 19 Oct–16 Nov 2026). Planned adoption is "Q4 2026" according to the Commission, or Jan 2027 according to one source. No committee vote date is public, and the earlier "Ares(2026)9814179" number could not be found.
+  - **Who sees what, per the draft** *(secondary sources)*:
+    - point 2(b) spare-part information also goes to the **battery purchaser**;
+    - point 2(d) safety information may be public;
+    - point 3 test reports are for authorities only;
+    - point 4 per-battery data goes to the purchaser and anyone acting for them.
+  - **The draft sets no authentication method,** so role checks must be designed against the standards EN 18239 and EN 18246.
 - **App today:**
   - `/api/public/[uid]` correctly returns only public fields and says the others are restricted.
   - But there is no way for a legitimate-interest party or an authority to log in and see more.
@@ -86,12 +103,22 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
 
 ### P1 — The registry upload is a mock
 - **Law:** under Art. 77(10) the operator must upload the unique identifier to the EU passport registry (set up under ESPR Art. 13).
-- **To verify (registry summary):**
-  - One entry per individual battery, not per model.
-  - The operator must be verified with an eIDAS qualified electronic seal; verification lasts up to 3 years.
-  - Upload is by web form, bulk JSON or XML, or an API taking 1–100 passports per call. If one passport fails, the whole batch is rejected.
-  - Uploading on an operator's behalf (Art. 19(4)) is not open yet.
-  - Per the user guide of 16 Sep 2026, **battery uploads are not available yet** because the battery data catalogue isn't defined.
+- **Confirmed** *(corrected; Implementing Reg. (EU) 2026/1778, Commission user and API guides)*:
+  - **Legal basis:** ESPR Art. 13(5). The regulation was published 17 Jul 2026 and has been in force since 6 Aug 2026. The registry has been live since 20 Jul 2026.
+  - **Granularity:** one entry per individual battery, not per model.
+  - **Operator verification:** with eIDAS (qualified electronic seal or attestation), valid for up to 3 years (Art. 4).
+  - **Upload channels:**
+    - the **web form takes one passport at a time**;
+    - **file upload** takes 1–100 passports as JSON or XML (up to 1 GB);
+    - the **API** takes 1–100 per call, with a task ID and an idempotency key, and is all-or-nothing.
+  - **Model and batch identifiers are legally required where they exist** (Art. 8(4)), even though the form marks them optional.
+  - **Proof of registration:** downloadable for 90 days and can be regenerated.
+  - **Customs:** the registration identifier for a battery does not go in the customs declaration (FAQ Q4.1).
+  - **Uploading on an operator's behalf is legal** (Arts. 8(2) and 19(4)) if the third party is itself verified. No guide yet describes a flow for it.
+- **Unverified:** whether battery uploads work today.
+  - The user guide of 16 Sep 2026 said they were unavailable because the battery data catalogue wasn't defined.
+  - The 30 Oct technical guidance already ships LMT battery shapes.
+  - Only a test with a real registry account settles this.
 - **App today:** [`src/app/api/registry/submit/route.ts`](../src/app/api/registry/submit/route.ts) is a labelled mock.
 - **To do:**
   - Read the registry user guide and confirm the points above.
@@ -124,7 +151,8 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
   - (g) data authentication, reliability and integrity;
   - (h) high security, privacy and fraud prevention.
 
-  The standards on access rights and integrity (EN 18239 and EN 18246) are not yet confirmed as published.
+  The standards on access rights and integrity (EN 18239 and EN 18246) were published by CEN in Sept 2026 per one secondary source. Their citation in the Official Journal is unconfirmed.
+- **Integrity is now a data requirement** *(corrected)*, not just good practice: the registry stores a hash per passport version (Implementing Reg. 2026/1778 Art. 8(9)(d)), and v4 adds integrity fields to data points 43 and 47–50.
 - **App today:**
   - Hosting is a hackathon project (Vercel plus Supabase), with no long-term guarantee.
   - Passports are not signed or versioned; there is an audit log, but no way to prove a passport is untampered.
@@ -139,20 +167,35 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
 - **To do:** produce print-ready label files (size, error-correction level, placement guidance) and a batch export for the factory.
 
 ### P2 — Fields that become due later
-- **Law / guidance:**
-  - Carbon footprint (Art. 7) waits for a delegated act that is not yet adopted.
-  - Due diligence starts **18 Aug 2027** (Art. 48, amended by Reg. 2025/1561), with only companies above €40 m turnover in scope (Art. 47).
-  - Recycled content waits for its own methodology act.
-- **App today:** these fields are marked deferred, which is correct.
+- **Law / guidance** *(corrected)*:
+  - **Carbon footprint (data points 17–18):** not to be filled until an implementing act sets the format.
+  - **Due diligence:** two dates, and both are right.
+    - The **obligation** starts **18 Aug 2027** (Art. 48, amended by Reg. 2025/1561), for companies above €40 m turnover (Art. 47).
+    - The **passport field** (data point 19) is required from **18 Aug 2028** per guidance v4. FAQ Q7.3 still says Aug 2027, so the two Commission documents conflict.
+  - **Recycled content (20–23):** applies "as envisaged by Art. 8".
+- **App today:** these fields are deferred, and the notes now say this.
+- **To do:** alert customers when a field becomes due, and watch for a FAQ update on data point 19.
+
+### P1 — Per-battery values needed on day one *(new)*
+- **Guidance:** per FAQ Q4.2 and Q8.6, data points **51–60 and 67 must be filled when the battery is placed on the market**. Data points 68–71 (cycles, negative events, operating conditions, state-of-charge record) can stay empty until the battery is in use.
+- **Gap:** supplier PDFs rarely contain per-serial values for capacity fade, power fade, resistance increase or lifetime in years (52–60).
 - **To do:**
-  - Keep the dates current: one field note says "18 Aug 2028", which should be re-checked.
-  - Alert customers when a field becomes due.
+  - Add an end-of-line data request to the supplier: a CSV per serial number, delivered with the packing list.
+  - Show which rows will be "0 % fade when new" values, and get the supplier's confirmation for each.
+- **Other useful FAQ answers:**
+  - **Q8.7:** offline e-bike batteries can be updated when brought in for servicing.
+  - **Q8.5:** state-of-health data apply only where there is a battery management system.
+  - **Q7.7:** detailed composition may use a 1 % or 0.1 % threshold, but a bare "LFP" is not enough.
 
 ### P2 — Declaration of conformity and responsibility per brand
 - **Law:**
   - Art. 18 requires a declaration of conformity from the operator itself.
-  - Under FAQ Q2.3–Q2.4 *(guidance)*, whoever completes the battery is responsible. For example, a vehicle maker that adds the battery management system, or an EU firm assembling imported packs.
-  - Under FAQ Q3.4 *(guidance)*, loose cells or modules sold as DIY kits count as the battery.
+  - *(corrected)* Responsibility per the FAQ *(guidance)*:
+    - **Q2.3:** a vehicle maker that adds the battery management system is responsible; one that only installs a finished battery is not.
+    - **Q2.5:** an EU firm assembling imported packs and a battery management system is responsible.
+    - **Q3.5:** the importer of a finished product with a battery fitted (for example an e-bike) is responsible.
+    - **Q3.1:** the finished battery includes the battery management system.
+  - FAQ Q3.4 calls DIY kits only "a limited exception" for cells or modules ready for the end user with common tools. It does not mention e-bike conversion kits, which remain a gray area.
 - **App today:**
   - Rule 5 already blocks using another brand's declaration as this brand's own.
   - There is no step that works out who the responsible operator is.
@@ -259,10 +302,12 @@ Priority: **P0** blocks a real pilot · **P1** needed before the first paying cu
 
 | Item | Why | Source to get |
 |---|---|---|
-| Guidance v4, full 71-row table | Rebuild the field catalog | DG GROW battery passport page (PDF) |
-| Registry user guide (16 Sep 2026) | Battery upload status, JSON fetch at the identifier's URL | Commission passport registry pages |
-| Draft access-rights act Ares(2026)9814179 and its committee vote | Who can see which fields | Have Your Say, comitology register |
-| Omnibus VIII, Parliament plenary 14 Dec 2026 | Last route to any passport change | Legislative Observatory 2025/0397(COD) |
-| Standards EN 18239 / EN 18246 in the Official Journal | Access rights and integrity | Official Journal, CEN-CENELEC JTC 24 |
+| Human check of every catalog row against the v4 PDF | Set `verified: true` | Guidance v4 PDF (link above) |
+| A real battery registration with a test registry account | Does battery upload work yet? | Commission passport registry |
+| Access-rights act (initiative 16473): adoption and final annex text | Who can see which fields | Have Your Say, Official Journal |
+| Omnibus VIII: ENVI vote of 1 Dec and plenary of 14 Dec 2026 | Any new amendment on the passport (the Council mandate has none) | Legislative Observatory 2025/0397(COD) |
+| Standards EN 18239 / EN 18246 cited in the Official Journal | Access rights and integrity | Official Journal, CEN-CENELEC JTC 24 |
+| FAQ Q7.3 (Aug 2027) vs guidance v4 data point 19 (18 Aug 2028) | Due-diligence field date | Next FAQ edition |
 | Germany: authority and fines for passport offences (BattDG § 60) | Risk messaging | gesetze-im-internet.de |
-| Due-diligence field date ("Aug 2028" in the catalog vs Aug 2027 in law) | Correct deferral note | Guidance v4, Art. 48 |
+
+**Closed on 3 Dec 2026:** the guidance v4 table, the registry user and API guides, the Commission FAQ, the Council's Omnibus VIII mandate, and whether ESPR Arts. 9–12 apply to batteries (they don't; only the registry under ESPR Art. 13 does).
